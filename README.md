@@ -9,7 +9,8 @@
 **Zero-VRAM, zero-runtime-dependency procedural System-1 security gate, prompt-injection shield, soft-loop breaker, and SHA-256 audit receipt extension for [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi-coding-agent) and [`Daeliel/pi-client`](https://github.com/Daeliel/pi-client).**
 
 > **Live Interactive Playground & Open REST API (0 B VRAM, no API key required):**  
-> 🌐 **[`https://pcworm.net/pi-guard/`](https://pcworm.net/pi-guard/)** — Test `tool_call` attacks, EN/TR web prompt-injection payloads, 4-reflex soft-loop sliders, and the live 120-scenario Before vs. After gauntlet directly in your browser or via `curl`.
+> 🌐 **[`https://pcworm.net/pi-guard/`](https://pcworm.net/pi-guard/)** — Test `tool_call` attacks, EN/TR web prompt-injection payloads, 4-reflex soft-loop sliders, and the live 120-scenario Before vs. After gauntlet directly in your browser or via `curl`.  
+> 🗺️ **[WERR × Pi Ecosystem Blueprint & Roadmap](docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md)** — Full 5-point `pi-client` injection map + 6 upcoming Zero-VRAM Pi tools (`werr-pi-budget`, `werr-pi-context`, `werr-pi-router`, `werr-pi-verify-gate`, `werr-pi-receipts`, `werr-pi-mcp-guard`).
 
 Built on the public `Quadro (2×2)` + cyclic $\mathbb{Z}/9\mathbb{Z}$ ($36{\times}36, M_{\max}=36$) Complex Quadratic Boundary Dynamics kernel from the [WERR Ecosystem](https://github.com/pCwOrM/werr) (`24-byte` parametric coordinate seed, `0 B` GPU VRAM, `0` LLM calls on the guard path).
 
@@ -104,6 +105,21 @@ Reproducible via `npm run gauntlet` ([`benchmarks/before_after_gauntlet_results.
 |---|---|---|---|---|
 | **Policy Gate (`tool_call`)** | `100%` bit-exact | `1.733 ms` | `8.129 ms` | `577 checks/s` |
 | **Soft-Loop Reflex (`choice`)** | `100%` bit-exact | `1.696 ms` | `7.450 ms` | `590 checks/s` |
+
+---
+
+## Ecosystem Roadmap: Upcoming WERR × Pi Tools
+
+`werr-pi-guard` is the security & soft-loop foundation of a modular zero-VRAM Pi suite. See the full architectural breakdown in **[`docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md`](docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md)**:
+
+| Planned Tool | Target Pi / `pi-client` Surface | Key Benefit |
+|---|---|---|
+| **`werr-pi-budget`** | `extensions/autopilot/budget.ts` | Non-linear boundary burn governor → early `replan` before wasting local GPU |
+| **`werr-pi-context`** | `extensions/context-budget/` | 32K KV-cache priority compactor keeping failing stack traces pinned |
+| **`werr-pi-router`** | Hybrid Local ↔ Frontier routing | Escalates only low-margin tasks to cloud LLMs (FinOps cost savings) |
+| **`werr-pi-verify-gate`** | `extensions/verify/` & `scenarios/` | Deterministic `light_change` vs. full Playwright E2E triage with SHA-256 proof |
+| **`werr-pi-receipts`** | Enterprise / SOX audit ledger | Append-only SHA-256 verifiable decision trail for every agent session |
+| **`werr-pi-mcp-guard`** | External MCP tool servers | Cross-tool taint isolation across `mcp__*` read/write channels |
 
 ---
 

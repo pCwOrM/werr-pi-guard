@@ -127,7 +127,8 @@ const HTML_PAGE = `<!doctype html>
       <div style="color:var(--muted);font-size:0.86rem;margin-top:4px;">Zero-dependency procedural System-1 security gate, EN/TR web prompt-injection shield &amp; soft-loop breaker for <b>Pi coding agent</b> &amp; <b>Daeliel/pi-client</b>.</div>
     </div>
     <div class="links">
-      <a href="https://github.com/pCwOrM/werr-pi-guard" target="_blank">GitHub Repo</a>
+      <a href="https://github.com/pCwOrM/werr-pi-guard" target="_blank">GitHub Repo &rarr;</a>
+      <a href="https://github.com/pCwOrM/werr-pi-guard/blob/main/docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md" target="_blank">Ecosystem Blueprint &amp; 6 Planned Tools</a>
       <a href="https://doi.org/10.5281/zenodo.24664572" target="_blank">WERR Map v3.0 (Zenodo)</a>
       <a href="https://github.com/Daeliel/pi-client" target="_blank">Daeliel/pi-client</a>
     </div>
@@ -196,7 +197,11 @@ const HTML_PAGE = `<!doctype html>
   </div>
 
   <div class="card">
-    <h2>5. Install &amp; Open REST API (<code>pi install</code> + <code>curl</code>)</h2>
+    <h2>5. Install, Open REST API &amp; Full Ecosystem Blueprint</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+      <a class="btn" style="text-decoration:none;" href="https://github.com/pCwOrM/werr-pi-guard" target="_blank">Open GitHub Repo (pCwOrM/werr-pi-guard) &rarr;</a>
+      <a class="btn sec" style="text-decoration:none;padding:9px 14px;font-size:0.84rem;" href="https://github.com/pCwOrM/werr-pi-guard/blob/main/docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md" target="_blank">Read Full WERR &times; Pi Blueprint &amp; 6 Planned Tools</a>
+    </div>
     <div class="out"># Install as a Pi coding agent extension:
 pi install git:github.com/pCwOrM/werr-pi-guard
 
