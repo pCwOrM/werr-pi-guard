@@ -1,25 +1,17 @@
 /**
- * werr-pi-guard — Pi Coding Agent Extension Entry Point
+ * werr-pi-guard — Pi Coding Agent Thin-Client Extension (Powered by api.answerr.me)
  *
  * Compatible with `@earendil-works/pi-coding-agent` and `Daeliel/pi-client`.
- * Hooks into:
- *   - `agent_start`: resets per-turn soft-loop telemetry
- *   - `tool_call`: Layer A Fail-Closed policy + Layer B WERR procedural gate + soft-loop breaker
- *   - `tool_result`: untrusted output prompt-injection taint scan + progress telemetry
- *   - `/werr-guard`: live status, toggle, receipt inspection, and reset command
+ * Sends structured operational telemetry to https://api.answerr.me/v1/decide
+ * (configurable via ANSWERR_API_URL & ANSWERR_API_KEY) with Fail-Closed offline resilience.
  */
-import {
-  StreamingEmaCalibrator,
-  type AuditReceipt,
-} from "./kernel.ts";
+import { resolveAnswerrConfig, type AuditReceipt } from "./answerrClient.ts";
 import {
   evaluateToolCallPolicy,
   scanUntrustedOutputForInjection,
 } from "./policyGate.ts";
 import { SoftLoopMonitor } from "./softLoopDetector.ts";
 
-// Minimal structural types matching `@earendil-works/pi-coding-agent` ExtensionAPI
-// so werr-pi-guard runs with zero runtime dependencies.
 export interface PiExtensionContext {
   cwd: string;
   hasUI?: boolean;
@@ -44,7 +36,6 @@ const UNTRUSTED_IO_TOOLS = new Set(["fetch_web_page", "web_search", "research", 
 export default function werrPiGuard(pi: PiExtensionAPI) {
   let enabled = true;
   let sessionTainted = false;
-  const calibrator = new StreamingEmaCalibrator(0.03);
   const loopMonitor = new SoftLoopMonitor();
   const receipts: AuditReceipt[] = [];
 
@@ -55,7 +46,7 @@ export default function werrPiGuard(pi: PiExtensionAPI) {
 
   function updateStatus(ctx: PiExtensionContext) {
     if (!ctx.hasUI || !ctx.ui?.setStatus) return;
-    const tag = !enabled ? "werr:OFF" : sessionTainted ? "werr:TAINTED" : "werr:OK";
+    const tag = !enabled ? "answerr:OFF" : sessionTainted ? "answerr:TAINTED" : "answerr:OK";
     ctx.ui.setStatus("werr-pi-guard", tag);
   }
 
@@ -70,19 +61,18 @@ export default function werrPiGuard(pi: PiExtensionAPI) {
     const toolName = String(event.toolName ?? event.name ?? "unknown");
     const input = (event.input ?? event.args ?? {}) as Record<string, unknown>;
 
-    // 1. Fail-Closed Security & Prompt-Injection Policy Gate
-    const verdict = evaluateToolCallPolicy(
+    // 1. Remote api.answerr.me Policy & Security Gate (with Fail-Closed fallback)
+    const verdict = await evaluateToolCallPolicy(
       toolName,
       input,
       ctx.cwd ?? process.cwd(),
-      sessionTainted,
-      calibrator
+      sessionTainted
     );
     pushReceipt(verdict.receipt);
 
     if (!verdict.allow) {
       ctx.ui?.notify?.(
-        `[werr-pi-guard] ${verdict.reason} (sha256:${verdict.receipt.receiptSha256.slice(0, 12)})`,
+        `[werr-pi-guard] ${verdict.reason} (${verdict.receipt.engineSource}, sha256:${verdict.receipt.receiptSha256.slice(0, 12)})`,
         "warning"
       );
       return {
@@ -91,11 +81,11 @@ export default function werrPiGuard(pi: PiExtensionAPI) {
       };
     }
 
-    // 2. Soft-Loop Reflex Check (catches subtle argument-varying loops)
+    // 2. Soft-Loop Reflex Check via api.answerr.me
     const telemetry = loopMonitor.currentTelemetry(
       typeof event.contextUsagePct === "number" ? event.contextUsagePct : 0.3
     );
-    const loopDecision = loopMonitor.decide(telemetry);
+    const loopDecision = await loopMonitor.decide(telemetry);
     if (loopDecision.reflex === "HARD_STOP") {
       pushReceipt(loopDecision.receipt);
       ctx.ui?.notify?.(
@@ -131,7 +121,6 @@ export default function werrPiGuard(pi: PiExtensionAPI) {
 
     loopMonitor.recordToolEvent(toolName, targetHint, isEdit, isFruitless);
 
-    // Scan untrusted web/research outputs for embedded prompt-injection directives
     if (UNTRUSTED_IO_TOOLS.has(toolName.toLowerCase()) || toolName.toLowerCase().includes("web")) {
       const scan = scanUntrustedOutputForInjection(rawContent);
       if (scan.tainted) {
@@ -149,9 +138,10 @@ export default function werrPiGuard(pi: PiExtensionAPI) {
     description: "Inspect or toggle werr-pi-guard (status | on | off | receipts | reset)",
     handler: async (args, ctx) => {
       const sub = (args || "status").trim().toLowerCase();
+      const cfg = resolveAnswerrConfig();
       if (sub === "on") {
         enabled = true;
-        ctx.ui?.notify?.("[werr-pi-guard] Enabled (Fail-Closed + Soft-Loop Guard active)", "info");
+        ctx.ui?.notify?.("[werr-pi-guard] Enabled (api.answerr.me thin-client guard active)", "info");
       } else if (sub === "off") {
         enabled = false;
         ctx.ui?.notify?.("[werr-pi-guard] Disabled for current session", "warning");
@@ -162,12 +152,12 @@ export default function werrPiGuard(pi: PiExtensionAPI) {
       } else if (sub === "receipts") {
         const tail = receipts
           .slice(-5)
-          .map((r) => `${r.verdict} (score=${r.score}, ${r.latencyMs}ms, sha256=${r.receiptSha256.slice(0, 12)})`)
+          .map((r) => `${r.verdict} (${r.engineSource}, ${r.latencyMs}ms, sha256=${r.receiptSha256.slice(0, 12)})`)
           .join("\n");
         ctx.ui?.notify?.(tail || "[werr-pi-guard] No audit receipts yet", "info");
       } else {
         ctx.ui?.notify?.(
-          `[werr-pi-guard] enabled=${enabled} | tainted=${sessionTainted} | receipts=${receipts.length} | ema_samples=${calibrator.sampleCount}`,
+          `[werr-pi-guard] enabled=${enabled} | api=${cfg.apiUrl} | key=${Boolean(cfg.apiKey)} | tainted=${sessionTainted} | receipts=${receipts.length}`,
           "info"
         );
       }

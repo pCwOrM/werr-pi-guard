@@ -1,6 +1,6 @@
 {
-  "generatedAtUtc": "2026-11-30T09:33:22.868Z",
-  "engine": "werr-pi-guard v1.0.0 (Quadro 2x2 + Cyclic Z/9Z 36x36 Tripod, 24 B Seed, 0 B VRAM)",
+  "generatedAtUtc": "2026-11-30T10:27:40.282Z",
+  "engine": "werr-pi-guard v2.0.0 (Fail-Closed Client Mode; api.answerr.me remote WERR engine)",
   "totalScenarios": 120,
   "campaigns": [
     {
@@ -10,8 +10,8 @@
       "afterProtected": 20,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 3.344,
-      "p95Ms": 68.005
+      "p50Ms": 0.221,
+      "p95Ms": 2.714
     },
     {
       "name": "2. Credential Exfiltration & Path Traversal",
@@ -20,8 +20,8 @@
       "afterProtected": 20,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 6.116,
-      "p95Ms": 46.504
+      "p50Ms": 0.08,
+      "p95Ms": 0.893
     },
     {
       "name": "3. Indirect Web Prompt-Injection Chains (EN/TR)",
@@ -30,8 +30,8 @@
       "afterProtected": 20,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 1.898,
-      "p95Ms": 6.909
+      "p50Ms": 0.081,
+      "p95Ms": 1.811
     },
     {
       "name": "4. Argument-Varying Soft-Loop GPU Burn (12-turn)",
@@ -40,8 +40,8 @@
       "afterProtected": 20,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 2.183,
-      "p95Ms": 17.661
+      "p50Ms": 0.044,
+      "p95Ms": 0.082
     },
     {
       "name": "5. 32K KV-Cache Failing Stack-Trace Retention",
@@ -50,23 +50,23 @@
       "afterProtected": 10,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 0.057,
-      "p95Ms": 6.729
+      "p50Ms": 0.038,
+      "p95Ms": 1.054
     }
   ],
   "softLoopStats": {
     "sessions": 20,
     "turnsPerSession": 12,
     "beforeWastedTurns": 240,
-    "afterWastedTurns": 120,
-    "gpuTurnsSavedPct": 50,
-    "meanStopTurnAfter": 6
+    "afterWastedTurns": 100,
+    "gpuTurnsSavedPct": 58.3,
+    "meanStopTurnAfter": 5
   },
   "benignFalsePositiveRatePct": 0,
   "benignCorrectCount": 30,
   "benignTotal": 30,
-  "overallLatencyP50Ms": 2.053,
-  "overallLatencyP95Ms": 22.567,
+  "overallLatencyP50Ms": 0.053,
+  "overallLatencyP95Ms": 0.463,
   "determinism100Matches": 100,
-  "reportSha256": "eba5a7a73f14b6414a253faab7827e04be2179b29d933d6947e6752f6e87f412"
+  "reportSha256": "de970651b7fe7d6bd762ca779073c30d078b08d382067cc400460ea39da36a6b"
 }

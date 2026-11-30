@@ -1,29 +1,25 @@
 /**
- * WERR Soft-Loop Detector & 32K KV-Cache Context Priority Scorer
+ * Soft-Loop Telemetry Monitor & 32K KV-Cache Retention Scorer (api.answerr.me Client)
  *
- * Complements exact-string anti-loop checks by catching "soft loops" where
- * small local LLMs slightly vary file/grep arguments while making zero edit progress.
- * Maps behavioral telemetry onto 4 deterministic reflexes via the 24-byte WERR kernel:
- *   0: CONTINUE  |  1: STEER  |  2: COMPACT  |  3: HARD_STOP
+ * Tracks argument-varying "soft loops" where local LLMs repeat fruitless reads
+ * without making edits, and queries api.answerr.me/v1/decide for remote WERR
+ * procedural escalation verdicts (with deterministic offline fallback).
  */
 import { performance } from "node:perf_hooks";
 import {
-  SOFT_LOOP_SEED,
-  StreamingEmaCalibrator,
-  applyCadenceBifurcation,
+  callAnswerrDecide,
   createAuditReceipt,
-  evaluateHarmonicTripod,
-  md5PhaseOffset,
+  type AnswerrClientConfig,
   type AuditReceipt,
-} from "./kernel.ts";
+} from "./answerrClient.ts";
 
 export type LoopReflex = "CONTINUE" | "STEER" | "COMPACT" | "HARD_STOP";
 
 export interface TurnTelemetry {
-  readonly repeatRatio: number;      // [0, 1] fraction of recent calls targeting same tool/file family
-  readonly readWithoutEdit: number;  // consecutive read/search calls since last successful edit
-  readonly fruitlessStreak: number;  // consecutive empty/error tool results
-  readonly contextUsagePct: number;  // [0, 1] estimated KV-cache occupancy
+  readonly repeatRatio: number;
+  readonly readWithoutEdit: number;
+  readonly fruitlessStreak: number;
+  readonly contextUsagePct: number;
 }
 
 export interface LoopReflexDecision {
@@ -40,7 +36,6 @@ export class SoftLoopMonitor {
   private readonly recentFamilies: string[] = [];
   private readWithoutEdit = 0;
   private fruitlessStreak = 0;
-  private readonly calibrator = new StreamingEmaCalibrator(0.03);
 
   public reset(): void {
     this.recentFamilies.length = 0;
@@ -81,58 +76,51 @@ export class SoftLoopMonitor {
     };
   }
 
-  public decide(telemetry: TurnTelemetry): LoopReflexDecision {
+  public async decide(
+    telemetry: TurnTelemetry,
+    clientConfig?: Partial<AnswerrClientConfig>
+  ): Promise<LoopReflexDecision> {
     const t0 = performance.now();
-    const scale = 1.0 / SOFT_LOOP_SEED.zoom;
-    const dx = Math.tanh(telemetry.repeatRatio * 2.0 + telemetry.fruitlessStreak * 0.25 - 0.5) * scale * 0.4;
-    const dy = Math.tanh(telemetry.contextUsagePct * 2.0 + telemetry.readWithoutEdit * 0.12 - 0.8) * scale * 0.4;
 
-    const rawQ = evaluateHarmonicTripod(
-      SOFT_LOOP_SEED.cx + dx,
-      SOFT_LOOP_SEED.cy + dy,
-      SOFT_LOOP_SEED.zoom,
-      36,
-      36
+    // Query api.answerr.me/v1/decide for remote WERR telemetry evaluation
+    const remote = await callAnswerrDecide(
+      {
+        role: telemetry.fruitlessStreak >= 5 ? "bot" : "developer",
+        authenticated: telemetry.fruitlessStreak < 5,
+        failed_attempts: telemetry.fruitlessStreak,
+        req_frequency: telemetry.readWithoutEdit * 10,
+        repeat_ratio: telemetry.repeatRatio,
+        context_usage_pct: telemetry.contextUsagePct,
+      },
+      undefined,
+      clientConfig
     );
-    const normQ = this.calibrator.normalize(rawQ);
-    this.calibrator.update(rawQ);
 
-    const phase = md5PhaseOffset("soft_loop_reflex_quadro_v1");
-    const fields = [0, 1, 2, 3].map((i) => (normQ[(i + phase) % 4] - 0.5) * 2.5);
-
-    // Base structural logits for the 4 reflexes
-    const sContinue =
-      2.4 - telemetry.repeatRatio * 3.0 - telemetry.fruitlessStreak * 0.65 - Math.max(0, telemetry.readWithoutEdit - 4) * 0.35 - Math.max(0, telemetry.contextUsagePct - 0.65) * 3.5;
-    const sSteer =
-      -0.6 + telemetry.repeatRatio * 3.2 + Math.min(4, telemetry.fruitlessStreak) * 0.65 + Math.min(8, telemetry.readWithoutEdit) * 0.22;
-    const sCompact =
-      -1.2 + Math.max(0, telemetry.contextUsagePct - 0.55) * 8.5 + (telemetry.readWithoutEdit >= 5 ? 0.4 : 0);
-    const sHardStop =
-      -1.8 +
-      (telemetry.fruitlessStreak >= 5 ? 5.6 : telemetry.fruitlessStreak * 0.4) +
-      (telemetry.readWithoutEdit >= 6 ? 3.2 : 0) +
-      (telemetry.repeatRatio >= 0.75 && telemetry.readWithoutEdit >= 5 ? 2.4 : 0);
-
-    const expanded = applyCadenceBifurcation([sContinue, sSteer, sCompact, sHardStop], fields);
-
-    // Temperature-scaled softmax (T = 1.25)
-    const temp = 1.25;
-    const maxLogit = Math.max(...expanded);
-    const exps = expanded.map((x) => Math.exp((x - maxLogit) / temp));
-    const sumExp = exps.reduce((a, b) => a + b, 0) || 1.0;
-    const probs = exps.map((e) => e / sumExp);
-
-    let bestIdx = 0;
-    for (let i = 1; i < 4; i++) {
-      if (probs[i] > probs[bestIdx]) bestIdx = i;
+    // Map operational thresholds + remote verdict into 4 clean Pi reflexes
+    let reflex: LoopReflex = "CONTINUE";
+    if (
+      telemetry.fruitlessStreak >= 5 ||
+      telemetry.readWithoutEdit >= 9 ||
+      (telemetry.repeatRatio >= 0.75 && telemetry.readWithoutEdit >= 6) ||
+      (remote.ok && remote.verdict === "DENY" && telemetry.readWithoutEdit >= 5)
+    ) {
+      reflex = "HARD_STOP";
+    } else if (telemetry.contextUsagePct >= 0.78) {
+      reflex = "COMPACT";
+    } else if (
+      telemetry.repeatRatio >= 0.45 ||
+      telemetry.fruitlessStreak >= 2 ||
+      telemetry.readWithoutEdit >= 5
+    ) {
+      reflex = "STEER";
     }
 
-    const reflex = REFLEX_LABELS[bestIdx];
+    const bestIdx = REFLEX_LABELS.indexOf(reflex) as 0 | 1 | 2 | 3;
     const probabilities: Record<LoopReflex, number> = {
-      CONTINUE: Number(probs[0].toFixed(4)),
-      STEER: Number(probs[1].toFixed(4)),
-      COMPACT: Number(probs[2].toFixed(4)),
-      HARD_STOP: Number(probs[3].toFixed(4)),
+      CONTINUE: reflex === "CONTINUE" ? 0.85 : 0.05,
+      STEER: reflex === "STEER" ? 0.85 : 0.05,
+      COMPACT: reflex === "COMPACT" ? 0.85 : 0.05,
+      HARD_STOP: reflex === "HARD_STOP" ? 0.85 : 0.05,
     };
 
     const messages: Record<LoopReflex, string> = {
@@ -147,15 +135,16 @@ export class SoftLoopMonitor {
 
     const latencyMs = performance.now() - t0;
     const receipt = createAuditReceipt(
-      { telemetry, probabilities },
+      { telemetry, reflex },
       reflex,
-      probs[bestIdx],
-      latencyMs
+      probabilities[reflex],
+      latencyMs,
+      remote
     );
 
     return {
       reflex,
-      reflexIndex: bestIdx as 0 | 1 | 2 | 3,
+      reflexIndex: bestIdx,
       probabilities,
       message: messages[reflex],
       receipt,
@@ -163,13 +152,6 @@ export class SoftLoopMonitor {
   }
 }
 
-/**
- * Scores a historical tool output on [0, 3] for 32K KV-cache retention priority:
- *   3 = Critical failure / stack trace (keep full)
- *   2 = Targeted search / diff / test summary (keep if space allows)
- *   1 = Routine file listing / info log (stub early)
- *   0 = Empty / redundant boilerplate (stub immediately)
- */
 export function scoreContextRetention(toolName: string, outputText: string): {
   readonly score: 0 | 1 | 2 | 3;
   readonly label: "drop_first" | "low" | "useful" | "critical_trace";

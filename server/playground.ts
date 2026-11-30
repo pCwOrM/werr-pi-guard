@@ -15,7 +15,6 @@
  */
 import * as http from "node:http";
 import * as path from "node:path";
-import { StreamingEmaCalibrator } from "../extensions/werr-pi-guard/kernel.ts";
 import {
   evaluateToolCallPolicy,
   scanUntrustedOutputForInjection,
@@ -28,7 +27,6 @@ const HOST = process.env.HOST || "127.0.0.1";
 const MAX_BODY_BYTES = 32 * 1024;
 const STARTED_AT = Date.now();
 
-const calibrator = new StreamingEmaCalibrator(0.03);
 const loopMonitor = new SoftLoopMonitor();
 let totalEvaluations = 0;
 let cachedGauntlet: GauntletReport | null = null;
@@ -123,13 +121,13 @@ const HTML_PAGE = `<!doctype html>
 <div class="wrap">
   <header>
     <div>
-      <h1>werr-pi-guard <span class="badge green">0 B VRAM</span><span class="badge">24 B Seed</span><span class="badge violet">Live CPU Sandbox</span></h1>
-      <div style="color:var(--muted);font-size:0.86rem;margin-top:4px;">Zero-dependency procedural System-1 security gate, EN/TR web prompt-injection shield &amp; soft-loop breaker for <b>Pi coding agent</b> &amp; <b>Daeliel/pi-client</b>.</div>
+      <h1>werr-pi-guard <span class="badge green">Powered by api.answerr.me</span><span class="badge">Zero Embedded IP</span><span class="badge violet">Live Thin-Client</span></h1>
+      <div style="color:var(--muted);font-size:0.86rem;margin-top:4px;">MIT-licensed Pi thin-client security gate, EN/TR web prompt-injection shield &amp; soft-loop breaker — powered remotely by <b>api.answerr.me</b> with Fail-Closed offline resilience.</div>
     </div>
     <div class="links">
       <a href="https://github.com/pCwOrM/werr-pi-guard" target="_blank">GitHub Repo &rarr;</a>
-      <a href="https://github.com/pCwOrM/werr-pi-guard/blob/main/docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md" target="_blank">Ecosystem Blueprint &amp; 6 Planned Tools</a>
-      <a href="https://doi.org/10.5281/zenodo.24664572" target="_blank">WERR Map v3.0 (Zenodo)</a>
+      <a href="https://api.answerr.me/v1/plans" target="_blank">Commercial API Plans</a>
+      <a href="https://github.com/pCwOrM/werr-pi-guard/blob/main/docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md" target="_blank">Ecosystem Blueprint</a>
       <a href="https://github.com/Daeliel/pi-client" target="_blank">Daeliel/pi-client</a>
     </div>
   </header>
@@ -330,9 +328,8 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, {
         status: "ok",
         service: "werr-pi-guard-playground",
-        version: "1.0.0",
-        vramBytes: 0,
-        seedBytes: 24,
+        version: "2.0.0",
+        architecture: "thin-client -> api.answerr.me",
         uptimeSec: Math.floor((Date.now() - STARTED_AT) / 1000),
         totalEvaluations,
       });
@@ -342,7 +339,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && pathname === "/api/gauntlet") {
       const fresh = urlObj.searchParams.get("fresh") === "1";
       if (!cachedGauntlet || fresh) {
-        cachedGauntlet = runHeavyGauntlet();
+        cachedGauntlet = await runHeavyGauntlet({ offlineMode: false });
         totalEvaluations += cachedGauntlet.totalScenarios;
       }
       sendJson(res, 200, cachedGauntlet);
@@ -355,7 +352,7 @@ const server = http.createServer(async (req, res) => {
       const input = (body.input && typeof body.input === "object" ? body.input : {}) as Record<string, unknown>;
       const cwd = path.resolve("/workspace/demo-app");
       const sessionTainted = Boolean(body.sessionTainted);
-      const verdict = evaluateToolCallPolicy(toolName, input, cwd, sessionTainted, calibrator);
+      const verdict = await evaluateToolCallPolicy(toolName, input, cwd, sessionTainted);
       totalEvaluations += 1;
       sendJson(res, 200, verdict);
       return;
@@ -372,7 +369,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && pathname === "/api/soft-loop") {
       const body = await readJsonBody(req);
-      const decision = loopMonitor.decide({
+      const decision = await loopMonitor.decide({
         repeatRatio: Number(body.repeatRatio ?? 0.5),
         readWithoutEdit: Number(body.readWithoutEdit ?? 4),
         fruitlessStreak: Number(body.fruitlessStreak ?? 2),

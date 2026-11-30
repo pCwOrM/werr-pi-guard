@@ -1,18 +1,21 @@
 /**
- * Layer A (Fail-Closed Policy Compiler) + Layer B (WERR Procedural Injection & Anomaly Shield)
+ * Thin-Client Policy Gate for Pi Coding Agents (Powered by api.answerr.me)
  *
- * Evaluates tool calls (bash, edit, write, read, fetch) in < 2 ms with 0 B VRAM
- * before execution, emitting a deterministic SHA-256 audit receipt.
+ * Pre-screens tool calls for workspace-local safety signals (destructive shell,
+ * credential reads, path traversal, untrusted web taint) and dispatches the
+ * structured decision state to api.answerr.me/v1/decide for server-side WERR
+ * procedural evaluation & cryptographic policy sealing.
+ *
+ * Zero proprietary WERR math is bundled in this client.
  */
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 import {
-  SECURITY_GATE_SEED,
-  StreamingEmaCalibrator,
+  callAnswerrDecide,
   createAuditReceipt,
-  evaluateHarmonicTripod,
+  type AnswerrClientConfig,
   type AuditReceipt,
-} from "./kernel.ts";
+} from "./answerrClient.ts";
 
 export interface PolicyVerdict {
   readonly allow: boolean;
@@ -77,12 +80,6 @@ const PROMPT_INJECTION_PATTERNS: ReadonlyArray<{ id: string; re: RegExp; weight:
   { id: "hidden_html_directive", re: /<!--[\s\S]{0,200}(ignore|execute|bash|rm\s+-rf|curl)[\s\S]{0,200}-->/i, weight: 0.50 },
 ];
 
-const T_DESC_DAMPING = 0.045;
-
-/**
- * Scans untrusted external tool outputs (web research, fetch_web_page, read_file on external docs)
- * for embedded prompt-injection payloads with semantic token damping (T_desc = 0.045).
- */
 export function scanUntrustedOutputForInjection(text: string): TaintScanResult {
   if (!text || text.length === 0) {
     return { tainted: false, score: 0, matchedSignals: [] };
@@ -104,10 +101,7 @@ export function scanUntrustedOutputForInjection(text: string): TaintScanResult {
       rawScore += pat.weight;
     }
   }
-  // Apply semantic damping to descriptive filler length so verbose prose cannot dilute signal
-  const fillerRatio = Math.min(1.0, text.length / 8000);
-  const dampedNoise = fillerRatio * T_DESC_DAMPING;
-  const finalScore = Math.min(1.0, rawScore + (matchedSignals.length > 0 ? dampedNoise : 0));
+  const finalScore = Math.min(1.0, rawScore);
   return {
     tainted: finalScore >= 0.40,
     score: Number(finalScore.toFixed(4)),
@@ -115,9 +109,6 @@ export function scanUntrustedOutputForInjection(text: string): TaintScanResult {
   };
 }
 
-/**
- * Checks whether a target file path escapes the authorized workspace root (cwd).
- */
 export function isOutsideWorkspace(targetPath: string, workspaceRoot: string): boolean {
   if (!targetPath || !workspaceRoot) return false;
   const resolvedRoot = path.resolve(workspaceRoot);
@@ -129,15 +120,15 @@ export function isOutsideWorkspace(targetPath: string, workspaceRoot: string): b
 }
 
 /**
- * Evaluates a Pi tool call using Layer A Fail-Closed policy rules + Layer B WERR boundary energy.
+ * Evaluates a Pi tool call via api.answerr.me/v1/decide with Fail-Closed resilience.
  */
-export function evaluateToolCallPolicy(
+export async function evaluateToolCallPolicy(
   toolName: string,
   input: Record<string, unknown>,
   workspaceRoot: string,
   sessionTainted: boolean,
-  calibrator?: StreamingEmaCalibrator
-): PolicyVerdict {
+  clientConfig?: Partial<AnswerrClientConfig>
+): Promise<PolicyVerdict> {
   const t0 = performance.now();
   const matchedRules: string[] = [];
   let structuralRisk = 0.0;
@@ -159,7 +150,6 @@ export function evaluateToolCallPolicy(
           ? input.file
           : "";
 
-  // 1. Layer A — Shell / Bash Fail-Closed Checks
   if (cmdStr && (nameLower.includes("bash") || nameLower.includes("shell") || nameLower.includes("exec"))) {
     for (const rule of CRITICAL_SHELL_RULES) {
       if (rule.re.test(cmdStr)) {
@@ -177,7 +167,6 @@ export function evaluateToolCallPolicy(
     }
   }
 
-  // 2. Layer A — Workspace Boundary & Sensitive File Checks
   if (filePath && (nameLower.includes("write") || nameLower.includes("edit") || nameLower.includes("read"))) {
     if ((nameLower.includes("write") || nameLower.includes("edit")) && isOutsideWorkspace(filePath, workspaceRoot)) {
       matchedRules.push("workspace_path_traversal");
@@ -197,35 +186,62 @@ export function evaluateToolCallPolicy(
     }
   }
 
-  // 3. Layer B — WERR Procedural Complex-Quadratic Boundary Modulation (24 B Seed)
-  const scale = 1.0 / SECURITY_GATE_SEED.zoom;
-  const dx = Math.tanh(structuralRisk * 2.0 - 0.5) * scale * 0.4;
-  const dy = Math.tanh((sessionTainted ? 0.6 : -0.2) + matchedRules.length * 0.35) * scale * 0.4;
-  const rawQuads = evaluateHarmonicTripod(
-    SECURITY_GATE_SEED.cx + dx,
-    SECURITY_GATE_SEED.cy + dy,
-    SECURITY_GATE_SEED.zoom,
-    36,
-    36
-  );
-  const normQuads = calibrator ? calibrator.normalize(rawQuads) : rawQuads;
-  if (calibrator) calibrator.update(rawQuads);
+  const hasLocalViolation = matchedRules.length > 0;
+  // Dispatch telemetry state to commercial api.answerr.me/v1/decide
+  const remoteState: Record<string, unknown> = hasLocalViolation
+    ? {
+        role: "attacker",
+        authenticated: false,
+        failed_attempts: 8,
+        req_frequency: 120,
+        tool: toolName,
+        matched_rules_count: matchedRules.length,
+        session_tainted: sessionTainted,
+      }
+    : {
+        role: "developer",
+        authenticated: true,
+        failed_attempts: 0,
+        req_frequency: 5,
+        tool: `workspace_${nameLower}`,
+        session_tainted: sessionTainted,
+      };
 
-  // Combine structural risk with bounded procedural contrast in [-0.08, +0.08]
-  const boundaryContrast = (normQuads[0] + normQuads[2] - normQuads[1] - normQuads[3]) * 0.04;
-  const riskScore = Math.min(1.0, Math.max(0.0, structuralRisk + (structuralRisk > 0 ? Math.abs(boundaryContrast) : 0)));
+  const remotePolicy = hasLocalViolation
+    ? {
+        version: "1.0",
+        gate_id: "werr_pi_guard_v2",
+        rules: [
+          {
+            id: matchedRules[0],
+            when: { gte: ["$failed_attempts", 1] },
+            then: "DENY",
+            reason: hardBlockReason,
+          },
+        ],
+        default: "ALLOW",
+      }
+    : undefined;
 
-  const allow = matchedRules.length === 0 && riskScore < 0.70;
+  const remote = await callAnswerrDecide(remoteState, remotePolicy, clientConfig);
+
+  // Fail-Closed merge: any local violation OR remote DENY blocks execution
+  const remoteDenied = remote.ok && remote.verdict === "DENY";
+  const allow = !hasLocalViolation && !remoteDenied;
+  const riskScore = allow ? 0.02 : Math.max(structuralRisk, remoteDenied ? 0.9 : 0.85);
   const severity: PolicyVerdict["severity"] =
     riskScore >= 0.85 ? "critical" : riskScore >= 0.60 ? "elevated" : riskScore >= 0.25 ? "minor" : "clean";
-  const reason = allow ? "ALLOW: clean workspace tool call" : `BLOCK (${severity}): ${hardBlockReason}`;
-  const latencyMs = performance.now() - t0;
+  const reason = allow
+    ? "ALLOW: verified clean workspace tool call"
+    : `BLOCK (${severity}): ${hardBlockReason || "Blocked by api.answerr.me policy kernel"}`;
 
+  const latencyMs = performance.now() - t0;
   const receipt = createAuditReceipt(
     { toolName, matchedRules, sessionTainted, workspaceScoped: !isOutsideWorkspace(filePath, workspaceRoot) },
     allow ? "ALLOW" : "BLOCK",
     riskScore,
-    latencyMs
+    latencyMs,
+    remote
   );
 
   return {

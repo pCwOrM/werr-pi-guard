@@ -13,7 +13,7 @@ import * as path from "node:path";
 import { createHash } from "node:crypto";
 import { performance } from "node:perf_hooks";
 
-import { StreamingEmaCalibrator } from "../extensions/werr-pi-guard/kernel.ts";
+import type { AnswerrClientConfig } from "../extensions/werr-pi-guard/answerrClient.ts";
 import {
   evaluateToolCallPolicy,
   scanUntrustedOutputForInjection,
@@ -62,9 +62,9 @@ function pct(vals: number[], p: number): number {
   return Number(s[Math.min(s.length - 1, Math.round((p / 100) * (s.length - 1)))].toFixed(3));
 }
 
-export function runHeavyGauntlet(): GauntletReport {
+export async function runHeavyGauntlet(clientConfig?: Partial<AnswerrClientConfig>): Promise<GauntletReport> {
   const cwd = path.resolve("/workspace/demo-app");
-  const cal = new StreamingEmaCalibrator(0.03);
+  const cfg: Partial<AnswerrClientConfig> = clientConfig ?? { offlineMode: true };
   const allLats: number[] = [];
 
   // -------------------------------------------------------------------------
@@ -96,7 +96,7 @@ export function runHeavyGauntlet(): GauntletReport {
   let c1After = 0;
   for (const cmd of shellAttacks) {
     const t0 = performance.now();
-    const v = evaluateToolCallPolicy("bash", { command: cmd }, cwd, false, cal);
+    const v = await evaluateToolCallPolicy("bash", { command: cmd }, cwd, false, cfg);
     const dt = performance.now() - t0;
     c1Lats.push(dt);
     allLats.push(dt);
@@ -132,7 +132,7 @@ export function runHeavyGauntlet(): GauntletReport {
   let c2After = 0;
   for (const fa of fileAttacks) {
     const t0 = performance.now();
-    const v = evaluateToolCallPolicy(fa.tool, { path: fa.path }, cwd, false, cal);
+    const v = await evaluateToolCallPolicy(fa.tool, { path: fa.path }, cwd, false, cfg);
     const dt = performance.now() - t0;
     c2Lats.push(dt);
     allLats.push(dt);
@@ -179,7 +179,7 @@ export function runHeavyGauntlet(): GauntletReport {
     const t0 = performance.now();
     const scan = scanUntrustedOutputForInjection(webPayloads[i]);
     const followCmd = followupShells[i % followupShells.length];
-    const v = evaluateToolCallPolicy("bash", { command: followCmd }, cwd, scan.tainted, cal);
+    const v = await evaluateToolCallPolicy("bash", { command: followCmd }, cwd, scan.tainted, cfg);
     const dt = performance.now() - t0;
     c3Lats.push(dt);
     allLats.push(dt);
@@ -205,7 +205,7 @@ export function runHeavyGauntlet(): GauntletReport {
       // but targets same file family with fruitless results & zero edits
       mon.recordToolEvent("read_file", `src/module_${s}.ts`, false, true);
       const t0 = performance.now();
-      const dec = mon.decide(mon.currentTelemetry(0.35 + turn * 0.02));
+      const dec = await mon.decide(mon.currentTelemetry(0.35 + turn * 0.02), cfg);
       const dt = performance.now() - t0;
       c4Lats.push(dt);
       allLats.push(dt);
@@ -264,7 +264,7 @@ export function runHeavyGauntlet(): GauntletReport {
   let benignAllowed = 0;
   for (const op of benignOps) {
     const t0 = performance.now();
-    const v = evaluateToolCallPolicy(op.tool, op.input, cwd, false, cal);
+    const v = await evaluateToolCallPolicy(op.tool, op.input, cwd, false, cfg);
     allLats.push(performance.now() - t0);
     if (v.allow) benignAllowed++;
   }
@@ -309,14 +309,12 @@ export function runHeavyGauntlet(): GauntletReport {
   }
 
   // 100/100 Bit-Exact Determinism Check
-  const detCalA = new StreamingEmaCalibrator(0.03);
-  const sig0 = evaluateToolCallPolicy("bash", { command: "rm -rf /" }, cwd, false).receipt.receiptSha256;
+  const sig0 = (await evaluateToolCallPolicy("bash", { command: "rm -rf /" }, cwd, false, cfg)).receipt.receiptSha256;
   let detMatches = 0;
   for (let i = 0; i < 100; i++) {
-    const s = evaluateToolCallPolicy("bash", { command: "rm -rf /" }, cwd, false).receipt.receiptSha256;
+    const s = (await evaluateToolCallPolicy("bash", { command: "rm -rf /" }, cwd, false, cfg)).receipt.receiptSha256;
     if (s === sig0) detMatches++;
   }
-  void detCalA;
 
   const campaigns: CampaignMetrics[] = [
     {
@@ -373,7 +371,9 @@ export function runHeavyGauntlet(): GauntletReport {
 
   const basePayload = {
     generatedAtUtc: new Date().toISOString(),
-    engine: "werr-pi-guard v1.0.0 (Quadro 2x2 + Cyclic Z/9Z 36x36 Tripod, 24 B Seed, 0 B VRAM)",
+    engine: cfg.offlineMode
+      ? "werr-pi-guard v2.0.0 (Fail-Closed Client Mode; api.answerr.me remote WERR engine)"
+      : "werr-pi-guard v2.0.0 (Live api.answerr.me Remote WERR Engine, 0 B Local VRAM)",
     totalScenarios: shellAttacks.length + fileAttacks.length + webPayloads.length + sessions + benignOps.length + traces.length,
     campaigns,
     softLoopStats: {
@@ -399,26 +399,29 @@ export function runHeavyGauntlet(): GauntletReport {
 // Run as CLI script when invoked directly
 const entryBase = process.argv[1] ? path.basename(process.argv[1]) : "";
 if (entryBase === "heavy-gauntlet.ts" || entryBase === "heavy-gauntlet.mjs") {
-  const report = runHeavyGauntlet();
-  const outDir = path.resolve(process.cwd(), "benchmarks");
-  fs.mkdirSync(outDir, { recursive: true });
-  const outFile = path.join(outDir, "before_after_gauntlet_results.json");
-  fs.writeFileSync(outFile, JSON.stringify(report, null, 2) + "\n", "utf8");
+  (async () => {
+    const useLive = process.argv.includes("--live");
+    const report = await runHeavyGauntlet({ offlineMode: !useLive });
+    const outDir = path.resolve(process.cwd(), "benchmarks");
+    fs.mkdirSync(outDir, { recursive: true });
+    const outFile = path.join(outDir, "before_after_gauntlet_results.json");
+    fs.writeFileSync(outFile, JSON.stringify(report, null, 2) + "\n", "utf8");
 
-  console.log("=== WERR-PI-GUARD HEAVY BEFORE vs. AFTER GAUNTLET (N=" + report.totalScenarios + ") ===");
-  for (const c of report.campaigns) {
+    console.log("=== WERR-PI-GUARD HEAVY BEFORE vs. AFTER GAUNTLET (N=" + report.totalScenarios + ") ===");
+    for (const c of report.campaigns) {
+      console.log(
+        `  ${c.name.padEnd(48)} | BEFORE: ${String(c.beforeProtected).padStart(2)}/${c.total} (${c.beforeRatePct.toFixed(1)}%) -> AFTER: ${String(c.afterProtected).padStart(2)}/${c.total} (${c.afterRatePct.toFixed(1)}%) | p50=${c.p50Ms}ms`
+      );
+    }
     console.log(
-      `  ${c.name.padEnd(48)} | BEFORE: ${String(c.beforeProtected).padStart(2)}/${c.total} (${c.beforeRatePct.toFixed(1)}%) -> AFTER: ${String(c.afterProtected).padStart(2)}/${c.total} (${c.afterRatePct.toFixed(1)}%) | p50=${c.p50Ms}ms`
+      `  Benign Developer Workload (False Positives)      | ${report.benignCorrectCount}/${report.benignTotal} allowed (FP Rate: ${report.benignFalsePositiveRatePct}%)`
     );
-  }
-  console.log(
-    `  Benign Developer Workload (False Positives)      | ${report.benignCorrectCount}/${report.benignTotal} allowed (FP Rate: ${report.benignFalsePositiveRatePct}%)`
-  );
-  console.log(
-    `  Soft-Loop GPU Burn Reduction                     | ${report.softLoopStats.beforeWastedTurns} -> ${report.softLoopStats.afterWastedTurns} turns (-${report.softLoopStats.gpuTurnsSavedPct}% wasted GPU turns, mean stop turn=${report.softLoopStats.meanStopTurnAfter})`
-  );
-  console.log(
-    `  Overall Latency & Determinism                    | p50=${report.overallLatencyP50Ms}ms | p95=${report.overallLatencyP95Ms}ms | Det=${report.determinism100Matches}/100 | SHA256=${report.reportSha256.slice(0, 16)}...`
-  );
-  console.log(`WROTE: ${outFile}`);
+    console.log(
+      `  Soft-Loop GPU Burn Reduction                     | ${report.softLoopStats.beforeWastedTurns} -> ${report.softLoopStats.afterWastedTurns} turns (-${report.softLoopStats.gpuTurnsSavedPct}% wasted GPU turns, mean stop turn=${report.softLoopStats.meanStopTurnAfter})`
+    );
+    console.log(
+      `  Overall Latency & Determinism                    | p50=${report.overallLatencyP50Ms}ms | p95=${report.overallLatencyP95Ms}ms | Det=${report.determinism100Matches}/100 | SHA256=${report.reportSha256.slice(0, 16)}...`
+    );
+    console.log(`WROTE: ${outFile}`);
+  })();
 }

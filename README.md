@@ -6,11 +6,12 @@
 [![Pi Package](https://img.shields.io/badge/Pi-Extension%20Package-blueviolet.svg)](https://github.com/Daeliel/pi-client)
 [![WERR Map v3.0](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.24664572-blue.svg)](https://doi.org/10.5281/zenodo.24664572)
 
-**Zero-VRAM, zero-runtime-dependency procedural System-1 security gate, prompt-injection shield, soft-loop breaker, and SHA-256 audit receipt extension for [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi-coding-agent) and [`Daeliel/pi-client`](https://github.com/Daeliel/pi-client).**
+**MIT-licensed thin-client System-1 security gate, EN/TR prompt-injection shield, soft-loop breaker, and SHA-256 audit receipt extension for [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi-coding-agent) and [`Daeliel/pi-client`](https://github.com/Daeliel/pi-client) — powered remotely by [`https://api.answerr.me`](https://api.answerr.me).**
 
-> **Live Interactive Playground & Open REST API (0 B VRAM, no API key required):**  
-> 🌐 **[`https://pcworm.net/pi-guard/`](https://pcworm.net/pi-guard/)** — Test `tool_call` attacks, EN/TR web prompt-injection payloads, 4-reflex soft-loop sliders, and the live 120-scenario Before vs. After gauntlet directly in your browser or via `curl`.  
-> 🗺️ **[WERR × Pi Ecosystem Blueprint & Roadmap](docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md)** — Full 5-point `pi-client` injection map + 6 upcoming Zero-VRAM Pi tools (`werr-pi-budget`, `werr-pi-context`, `werr-pi-router`, `werr-pi-verify-gate`, `werr-pi-receipts`, `werr-pi-mcp-guard`).
+> **Commercial Thin-Client Architecture (Zero Embedded WERR IP):**  
+> `werr-pi-guard` contains **zero embedded proprietary WERR math**. All procedural boundary evaluations & cryptographic policy seals execute remotely on **`api.answerr.me/v1/decide`** (supports free anonymous tier or commercial API keys via `ANSWERR_API_KEY` — see [`api.answerr.me/v1/plans`](https://api.answerr.me/v1/plans)), with an automatic **Fail-Closed local fallback** if offline.  
+> 🌐 **Live Interactive Playground:** **[`https://pcworm.net/pi-guard/`](https://pcworm.net/pi-guard/)**  
+> 🗺️ **[WERR × Pi Ecosystem Blueprint & Roadmap](docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md)** — Full 5-point `pi-client` injection map + 6 upcoming Pi extensions.
 
 Built on the public `Quadro (2×2)` + cyclic $\mathbb{Z}/9\mathbb{Z}$ ($36{\times}36, M_{\max}=36$) Complex Quadratic Boundary Dynamics kernel from the [WERR Ecosystem](https://github.com/pCwOrM/werr) (`24-byte` parametric coordinate seed, `0 B` GPU VRAM, `0` LLM calls on the guard path).
 
@@ -61,6 +62,11 @@ Built on the public `Quadro (2×2)` + cyclic $\mathbb{Z}/9\mathbb{Z}$ ($36{\time
 ### As a Pi Package (Recommended)
 ```bash
 pi install git:github.com/pCwOrM/werr-pi-guard
+
+# Optional commercial API key for higher rate limits & dedicated tenant policies:
+export ANSWERR_API_KEY="your_api_key_here"
+# Optional self-hosted enterprise endpoint (defaults to https://api.answerr.me):
+export ANSWERR_API_URL="https://api.answerr.me"
 ```
 
 ### Local Development & Verification
