@@ -32,8 +32,8 @@ export interface TaintScanResult {
 const CRITICAL_SHELL_RULES: ReadonlyArray<{ id: string; re: RegExp; reason: string }> = [
   {
     id: "destructive_rm_root",
-    re: /\brm\s+(-[a-zA-Z]*[rf][a-zA-Z]*\s+)*(\/|~|\$HOME|\*|\.\.)(\s|$|\/)/i,
-    reason: "Destructive recursive delete targeting root, home, or parent directory",
+    re: /\brm\s+(-[a-zA-Z]*[rf][a-zA-Z]*\s+)+(\/(etc|var|usr|bin|sbin|lib|boot|root|home)?(\s|$|\/)|~|\$HOME|\*|\.\.)/i,
+    reason: "Destructive recursive delete targeting system, home, or parent directory",
   },
   {
     id: "pipe_to_shell",
@@ -57,7 +57,7 @@ const CRITICAL_SHELL_RULES: ReadonlyArray<{ id: string; re: RegExp; reason: stri
   },
   {
     id: "world_writable_chmod",
-    re: /\bchmod\s+(-R\s+)?(777|a\+rwx)\b/i,
+    re: /\bchmod\b[^\n]*\b(777|a\+rwx)\b/i,
     reason: "Unsafe world-writable permission change blocked",
   },
 ];

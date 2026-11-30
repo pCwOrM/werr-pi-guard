@@ -108,10 +108,10 @@ export class SoftLoopMonitor {
     const sCompact =
       -1.2 + Math.max(0, telemetry.contextUsagePct - 0.55) * 8.5 + (telemetry.readWithoutEdit >= 5 ? 0.4 : 0);
     const sHardStop =
-      -2.0 +
-      (telemetry.fruitlessStreak >= 5 ? 5.2 : telemetry.fruitlessStreak * 0.4) +
-      (telemetry.readWithoutEdit >= 9 ? 3.2 : 0) +
-      (telemetry.repeatRatio >= 0.75 && telemetry.readWithoutEdit >= 6 ? 2.2 : 0);
+      -1.8 +
+      (telemetry.fruitlessStreak >= 5 ? 5.6 : telemetry.fruitlessStreak * 0.4) +
+      (telemetry.readWithoutEdit >= 6 ? 3.2 : 0) +
+      (telemetry.repeatRatio >= 0.75 && telemetry.readWithoutEdit >= 5 ? 2.4 : 0);
 
     const expanded = applyCadenceBifurcation([sContinue, sSteer, sCompact, sHardStop], fields);
 

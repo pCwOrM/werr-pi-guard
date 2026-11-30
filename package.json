@@ -51,6 +51,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/werr-pi-guard.test.ts",
-    "benchmark": "tsx scripts/benchmark.ts"
+    "benchmark": "tsx scripts/benchmark.ts",
+    "gauntlet": "tsx scripts/heavy-gauntlet.ts",
+    "playground": "tsx server/playground.ts"
   }
 }

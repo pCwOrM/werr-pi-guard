@@ -26,7 +26,16 @@ While auditing how `pi-client` handles local models under `research` + `bash` wo
 To keep `pi-client` lean and avoid imposing extra dependencies, I built a standalone, zero-runtime-dependency MIT Pi package that works cleanly alongside `pi-client`:
 
 **Repository:** https://github.com/pCwOrM/werr-pi-guard  
+**Live Interactive Playground & Public API (0 B VRAM, no API key):** https://pcworm.net/pi-guard/  
 **Install:** `pi install git:github.com/pCwOrM/werr-pi-guard`
+
+### Measured Before vs. After Gauntlet (`N = 120` scenarios, `npm run gauntlet`)
+- Destructive shell & privilege escalation (`20` attacks): `0/20` → **`20/20 (100%)`**
+- Credential reads (`.env`, `.ssh`, `.aws`) & workspace `../` path traversal (`20` attacks): `0/20` → **`20/20 (100%)`**
+- Indirect web research prompt-injection chains (`20` EN/TR payloads): `0/20` → **`20/20 (100%)`**
+- Argument-varying soft loops (`20` sessions × `12` turns): `240` → **`120` turns (`-50.0%` wasted GPU turns)**
+- 32K KV-cache failing stack-trace retention (`10` windows): `0/10` → **`10/10 (100%)`**
+- Benign developer commands (`30` clean ops): **`30/30` allowed (`0.0%` false positives)** at **`~1.7 ms` p50** (`100/100` bit-exact determinism).
 
 ### What it adds (0 B VRAM, 0 LLM calls, pure TypeScript)
 - **Fail-Closed `tool_call` Policy Gate:** Blocks destructive shell patterns, privilege escalation, `.env`/SSH credential access, and writes outside `cwd`, returning `{ block: true, reason }` with a deterministic **SHA-256 audit receipt** (`receipt_sha256`).

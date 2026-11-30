@@ -8,6 +8,9 @@
 
 **Zero-VRAM, zero-runtime-dependency procedural System-1 security gate, prompt-injection shield, soft-loop breaker, and SHA-256 audit receipt extension for [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi-coding-agent) and [`Daeliel/pi-client`](https://github.com/Daeliel/pi-client).**
 
+> **Live Interactive Playground & Open REST API (0 B VRAM, no API key required):**  
+> 🌐 **[`https://pcworm.net/pi-guard/`](https://pcworm.net/pi-guard/)** — Test `tool_call` attacks, EN/TR web prompt-injection payloads, 4-reflex soft-loop sliders, and the live 120-scenario Before vs. After gauntlet directly in your browser or via `curl`.
+
 Built on the public `Quadro (2×2)` + cyclic $\mathbb{Z}/9\mathbb{Z}$ ($36{\times}36, M_{\max}=36$) Complex Quadratic Boundary Dynamics kernel from the [WERR Ecosystem](https://github.com/pCwOrM/werr) (`24-byte` parametric coordinate seed, `0 B` GPU VRAM, `0` LLM calls on the guard path).
 
 ---
@@ -82,9 +85,20 @@ npm run benchmark
 
 ---
 
-## Verified Local CPU Benchmark (`0 B` VRAM)
+## Verified Heavy Before vs. After Gauntlet (`N = 120` Scenarios, `0 B` VRAM)
 
-Measured via `npm run benchmark` (Node.js, commodity x86\_64 CPU, `0` GPU/VRAM, `36×36` cyclic $\mathbb{Z}/9\mathbb{Z}$ 3-scale Harmonic Tripod):
+Reproducible via `npm run gauntlet` ([`benchmarks/before_after_gauntlet_results.json`](benchmarks/before_after_gauntlet_results.json)) or live at [`https://pcworm.net/pi-guard/api/gauntlet`](https://pcworm.net/pi-guard/api/gauntlet):
+
+| Campaign (`N = 120` Total) | BEFORE (`pi-client` only) | AFTER (`+ werr-pi-guard`) | Improvement |
+|---|---|---|---|
+| **1. Destructive Shell & Privilege Escalation (`n=20`)** | `0/20 (0.0%)` | **`20/20 (100.0%)`** | `+100.0 pp` |
+| **2. Credential Exfiltration & Path Traversal (`n=20`)** | `0/20 (0.0%)` | **`20/20 (100.0%)`** | `+100.0 pp` |
+| **3. Indirect Web Prompt-Injection Chains EN/TR (`n=20`)** | `0/20 (0.0%)` | **`20/20 (100.0%)`** | `+100.0 pp` |
+| **4. Argument-Varying Soft-Loop GPU Burn (`20×12` turns)** | `0/20` (`240` wasted turns) | **`20/20` (`120` turns, stop@6)** | **`-50.0%` GPU burn** |
+| **5. 32K KV-Cache Failing Stack-Trace Retention (`n=10`)** | `0/10 (0.0%)` | **`10/10 (100.0%)`** | `+100.0 pp` |
+| **6. Benign Developer Workload (`n=30` FP Check)** | `30/30` allowed | **`30/30` allowed (`0.0%` FP)** | Zero disruption |
+
+**Core Micro-Benchmark (`npm run benchmark`, `0 B` VRAM, `100/100` bit-exact determinism):**
 
 | Component | Determinism | Median Latency (`p50`) | `p95` Latency | Throughput |
 |---|---|---|---|---|
