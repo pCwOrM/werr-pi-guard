@@ -1,0 +1,108 @@
+# werr-pi-guard
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Node >= 18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
+[![Zero VRAM](https://img.shields.io/badge/VRAM-0%20Bytes-blue.svg)](https://werr.io)
+[![Pi Package](https://img.shields.io/badge/Pi-Extension%20Package-blueviolet.svg)](https://github.com/Daeliel/pi-client)
+[![WERR Map v3.0](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.24664572-blue.svg)](https://doi.org/10.5281/zenodo.24664572)
+
+**Zero-VRAM, zero-runtime-dependency procedural System-1 security gate, prompt-injection shield, soft-loop breaker, and SHA-256 audit receipt extension for [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi-coding-agent) and [`Daeliel/pi-client`](https://github.com/Daeliel/pi-client).**
+
+Built on the public `Quadro (2×2)` + cyclic $\mathbb{Z}/9\mathbb{Z}$ ($36{\times}36, M_{\max}=36$) Complex Quadratic Boundary Dynamics kernel from the [WERR Ecosystem](https://github.com/pCwOrM/werr) (`24-byte` parametric coordinate seed, `0 B` GPU VRAM, `0` LLM calls on the guard path).
+
+---
+
+## Why Pair `werr-pi-guard` with `pi-client`?
+
+`Daeliel/pi-client` excels at keeping small local coding LLMs (`Qwen 27B`, `Gemma 4`, `DeepSeek Flash`, `Bonsai 27B`) honest with blocking verification (`verify`, `scenarios`, `browser-console`) and exact-string loop breaking (`anti-loop`). **`werr-pi-guard` fills three complementary System-1 gaps without modifying `pi-client`:**
+
+| Capability | `Daeliel/pi-client` | `werr-pi-guard` (Complementary Add-On) |
+|---|---|---|
+| **Pre-execution `bash` / `write` Security Gate** | Not built-in | **Layer A Fail-Closed Policy + Layer B WERR Gate** blocks `rm -rf /`, `curl \| bash`, `sudo`, `.env`/SSH reads, and workspace `../` path traversal in **< 2 ms** (`0` LLM tokens) |
+| **Web Research Prompt-Injection Taint Shield** | `research` fetches external web pages directly | Scans untrusted `tool_result` outputs (EN/TR) with semantic damping ($\mathcal{T}_{\mathrm{desc}} = 0.045$); sets a **session taint lock** that blocks subsequent high-risk shell tools until `/werr-guard reset` |
+| **Soft-Loop Breaker (Argument-Varying Loops)** | Exact SHA-1 repeat + `zlib` runaway cut | Evaluates `(repeatRatio, readWithoutEdit, fruitlessStreak, contextUsagePct)` through a **24-byte WERR kernel** (`Quadro 2×2` + 3-scale Harmonic Tripod + multiplicative EMA + coupled pitchfork separation) → `CONTINUE` / `STEER` / `COMPACT` / `HARD_STOP` |
+| **32K KV-Cache Retention Priority** | Chronological stubbing (`KEEP_FULL = 3`) | Exports `scoreContextRetention()` (`0..3`) to protect failing stack traces (`Traceback`, `AssertionError`, `error TS`) from early eviction |
+| **Cryptographic Auditability** | Console / UI notifications | Deterministic **SHA-256 audit receipt (`receipt_sha256`)** on every `ALLOW`, `BLOCK`, `STEER`, and `HARD_STOP` verdict |
+
+---
+
+## Architecture
+
+```text
+  Pi Agent Tool Call / Untrusted Web Output
+                     │
+                     ▼
+  ┌──────────────────────────────────────────────────────┐
+  │  Layer A: Fail-Closed Policy Compiler (0 LLM calls)  │
+  │  • Shell rules (rm -rf, curl|bash, sudo, chmod 777)  │
+  │  • Workspace root jail (cwd) & secret file shield    │
+  │  • EN/TR prompt-injection taint scanner (T_desc)     │
+  └─────────────────────────┬────────────────────────────┘
+                            ▼
+  ┌──────────────────────────────────────────────────────┐
+  │  Layer B: WERR Procedural Kernel (24 B Seed, 0 VRAM) │
+  │  • Complex quadratic boundary (36×36, Z/9Z ideal)    │
+  │  • Bounded Gaussian-CDF Quadro (2×2) + 3-Scale Tripod│
+  │  • Multiplicative EMA (α=0.03) + Pitchfork Cadence   │
+  └─────────────────────────┬────────────────────────────┘
+                            ▼
+    ALLOW / BLOCK / STEER / COMPACT / HARD_STOP
+             + Deterministic SHA-256 Receipt
+```
+
+---
+
+## Installation
+
+### As a Pi Package (Recommended)
+```bash
+pi install git:github.com/pCwOrM/werr-pi-guard
+```
+
+### Local Development & Verification
+```bash
+git clone https://github.com/pCwOrM/werr-pi-guard.git
+cd werr-pi-guard
+npm install
+npm run typecheck
+npm test
+npm run benchmark
+```
+
+---
+
+## Interactive Pi Commands
+
+| Command | Action |
+|---|---|
+| `/werr-guard status` | Show guard enabled state, web prompt-injection taint status, receipt count, and EMA sample count |
+| `/werr-guard receipts` | Display the last 5 deterministic SHA-256 audit receipts |
+| `/werr-guard reset` | Clear session prompt-injection taint lock and soft-loop counters |
+| `/werr-guard on` / `off` | Enable or disable `werr-pi-guard` for the active session |
+
+---
+
+## Verified Local CPU Benchmark (`0 B` VRAM)
+
+Measured via `npm run benchmark` (Node.js, commodity x86\_64 CPU, `0` GPU/VRAM, `36×36` cyclic $\mathbb{Z}/9\mathbb{Z}$ 3-scale Harmonic Tripod):
+
+| Component | Determinism | Median Latency (`p50`) | `p95` Latency | Throughput |
+|---|---|---|---|---|
+| **Policy Gate (`tool_call`)** | `100%` bit-exact | `1.733 ms` | `8.129 ms` | `577 checks/s` |
+| **Soft-Loop Reflex (`choice`)** | `100%` bit-exact | `1.696 ms` | `7.450 ms` | `590 checks/s` |
+
+---
+
+## Scientific Foundations & References
+
+- **WERR Map v3.0:** V. Dağlı, Z. Dağlı, D. Dağlı, *Universal Procedural Boundary Decision Map: Constant-Storage Real-Time Edge Triage Across Heterogeneous Domains*, Zenodo v3.0 [`10.5281/zenodo.24664572`](https://doi.org/10.5281/zenodo.24664572) · `arXiv:2609.25498` · Code: [`pCwOrM/werr`](https://github.com/pCwOrM/werr) · Open HF Dataset: [`pCwOrM/werr_open_decisions`](https://huggingface.co/datasets/pCwOrM/werr_open_decisions)
+- **Fractal Neural Synthesis (FNS v4.0):** `arXiv:2611.32393 [cs.LG]` · Zenodo [`10.5281/zenodo.24495977`](https://doi.org/10.5281/zenodo.24495977) · SSRN [`7659198`](https://doi.org/10.2139/ssrn.7659198)
+- **Orbital Error Dynamics (OED v4.0):** `arXiv:2609.30115 [cs.NE]` · Zenodo [`10.5281/zenodo.24642180`](https://doi.org/10.5281/zenodo.24642180)
+- **Lean 4 Formal Verification (`ZMod 9`):** `arXiv:2609.33066 [cs.LO]` · Zenodo [`10.5281/zenodo.22867037`](https://doi.org/10.5281/zenodo.22867037)
+- **Author dblp Profile:** [`https://dblp.org/pid/117/8590.html`](https://dblp.org/pid/117/8590.html)
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE).

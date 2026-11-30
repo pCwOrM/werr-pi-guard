@@ -1,0 +1,49 @@
+cff-version: 1.2.0
+message: "If you use werr-pi-guard in your research or engineering workflows, please cite the software and foundational WERR preprints below."
+type: software
+title: "werr-pi-guard: Zero-VRAM Procedural System-1 Security Gate, Prompt-Injection Shield, and Soft-Loop Breaker for Pi Coding Agents"
+abstract: "Zero-dependency TypeScript Pi extension bringing deterministic 24-byte Complex Quadratic Boundary Dynamics (Quadro 2x2 + cyclic Z/9Z grid), Fail-Closed tool gating, untrusted web prompt-injection taint defense, soft-loop breaking, and SHA-256 audit receipts to @earendil-works/pi-coding-agent and Daeliel/pi-client."
+authors:
+  - family-names: "Dagli"
+    given-names: "Volkan"
+    orcid: "https://orcid.org/0009-0000-1587-8703"
+    affiliation: "Anadolu University; ITouch Systems, Cukurova University Technopark"
+  - family-names: "Dagli"
+    given-names: "Zerrin"
+    orcid: "https://orcid.org/0000-0001-9490-6425"
+    affiliation: "Mersin University"
+  - family-names: "Dagli"
+    given-names: "Daghan"
+    orcid: "https://orcid.org/0009-0003-2492-8313"
+    affiliation: "Toros University"
+repository-code: "https://github.com/pCwOrM/werr-pi-guard"
+url: "https://werr.io"
+doi: "10.5281/zenodo.24664572"
+version: "1.0.0"
+date-released: "2026-11-30"
+license: "MIT"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24664572"
+    description: "WERR Map v3.0 Preprint (Zenodo v3.0; Concept DOI: 10.5281/zenodo.22867425)"
+  - type: other
+    value: "arXiv:2609.25498"
+    description: "Universal Procedural Boundary Decision Map (arXiv cs.NE / cs.AI / cs.CL)"
+  - type: other
+    value: "arXiv:2611.32393"
+    description: "Fractal Neural Synthesis v4.0 (arXiv cs.LG; Zenodo 10.5281/zenodo.24495977)"
+  - type: other
+    value: "arXiv:2609.30115"
+    description: "Orbital Error Dynamics v4.0 (arXiv cs.NE; Zenodo 10.5281/zenodo.24642180)"
+  - type: url
+    value: "https://dblp.org/pid/117/8590.html"
+    description: "dblp Author Profile (Volkan Dagli)"
+keywords:
+  - "pi-coding-agent"
+  - "pi-client"
+  - "zero-vram"
+  - "procedural boundary dynamics"
+  - "system-1 guardrail"
+  - "prompt-injection defense"
+  - "local-llm"
+  - "werr"

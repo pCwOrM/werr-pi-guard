@@ -1,0 +1,56 @@
+{
+  "name": "werr-pi-guard",
+  "version": "1.0.0",
+  "description": "Zero-VRAM procedural System-1 security gate, soft-loop breaker, prompt-injection shield, and SHA-256 audit receipt extension for the Pi coding agent and Daeliel/pi-client.",
+  "keywords": [
+    "pi-package",
+    "pi-coding-agent",
+    "pi-client",
+    "local-llm",
+    "coding-agent",
+    "guardrails",
+    "prompt-injection",
+    "werr",
+    "zero-vram"
+  ],
+  "author": "Volkan Dagli <pcworm@pcworm.net> (ITouch Systems)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pCwOrM/werr-pi-guard.git"
+  },
+  "homepage": "https://github.com/pCwOrM/werr-pi-guard#readme",
+  "bugs": {
+    "url": "https://github.com/pCwOrM/werr-pi-guard/issues"
+  },
+  "type": "module",
+  "pi": {
+    "extensions": [
+      "./extensions/werr-pi-guard"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/werr-pi-guard.test.ts",
+    "benchmark": "tsx scripts/benchmark.ts"
+  }
+}
