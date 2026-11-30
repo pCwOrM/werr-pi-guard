@@ -26,10 +26,89 @@ const PORT = Number(process.env.PORT || 8788);
 const HOST = process.env.HOST || "127.0.0.1";
 const MAX_BODY_BYTES = 32 * 1024;
 const STARTED_AT = Date.now();
+const GAUNTLET_CACHE_TTL_MS = 300_000;
+const RATE_WINDOW_MS = 60_000;
+const RATE_LIMIT_API = Number(process.env.RATE_LIMIT_API || 45);
+const RATE_LIMIT_VERIFIED = Number(process.env.RATE_LIMIT_VERIFIED || 120);
+const RECAPTCHA_SITE_KEY = (process.env.RECAPTCHA_SITE_KEY || "").trim();
+const RECAPTCHA_SECRET_KEY = (process.env.RECAPTCHA_SECRET_KEY || "").trim();
 
 const loopMonitor = new SoftLoopMonitor();
 let totalEvaluations = 0;
 let cachedGauntlet: GauntletReport | null = null;
+let cachedGauntletAt = 0;
+
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+const SECURITY_HEADERS: Record<string, string> = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; connect-src 'self' https://www.google.com/recaptcha/; img-src 'self' data: https://www.gstatic.com/recaptcha/;",
+};
+
+function getClientIp(req: http.IncomingMessage): string {
+  const cf = req.headers["cf-connecting-ip"];
+  if (typeof cf === "string" && cf.trim()) return cf.trim();
+  const realIp = req.headers["x-real-ip"];
+  if (typeof realIp === "string" && realIp.trim()) return realIp.trim();
+  const xff = req.headers["x-forwarded-for"];
+  if (typeof xff === "string" && xff.trim()) return xff.split(",")[0].trim();
+  return req.socket.remoteAddress || "unknown";
+}
+
+function checkRateLimit(ip: string, verified: boolean): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  if (rateBuckets.size > 10_000) rateBuckets.clear();
+  const limit = verified ? RATE_LIMIT_VERIFIED : RATE_LIMIT_API;
+  const entry = rateBuckets.get(ip);
+  if (!entry || now >= entry.resetAt) {
+    rateBuckets.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  if (entry.count >= limit) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+  }
+  entry.count += 1;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+async function verifyRecaptchaToken(
+  token: string | undefined,
+  remoteIp: string
+): Promise<{ ok: boolean; verified: boolean; score?: number }> {
+  if (!RECAPTCHA_SECRET_KEY || !token) {
+    return { ok: true, verified: false };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2000);
+  try {
+    const form = new URLSearchParams({
+      secret: RECAPTCHA_SECRET_KEY,
+      response: token,
+      ...(remoteIp !== "unknown" ? { remoteip: remoteIp } : {}),
+    });
+    const resp = await fetch("https://www.google.com/recaptcha/api/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: form.toString(),
+      signal: controller.signal,
+    });
+    if (!resp.ok) return { ok: true, verified: false };
+    const data = (await resp.json()) as { success?: boolean; score?: number };
+    const score = typeof data.score === "number" ? data.score : 1.0;
+    if (!data.success || score < 0.3) {
+      return { ok: false, verified: false, score };
+    }
+    return { ok: true, verified: true, score };
+  } catch {
+    return { ok: true, verified: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
@@ -56,14 +135,16 @@ function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown
   });
 }
 
-function sendJson(res: http.ServerResponse, status: number, data: unknown) {
+function sendJson(res: http.ServerResponse, status: number, data: unknown, extraHeaders?: Record<string, string>) {
   const body = JSON.stringify(data, null, 2);
   res.writeHead(status, {
+    ...SECURITY_HEADERS,
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, X-API-Key, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type, X-API-Key, Authorization, X-Recaptcha-Token",
     "Cache-Control": "no-store",
+    ...(extraHeaders || {}),
   });
   res.end(body);
 }
@@ -220,7 +301,21 @@ curl -s -X POST https://pcworm.net/pi-guard/api/evaluate \\
 </div>
 
 <script>
+const RECAPTCHA_SITE_KEY = ${JSON.stringify(RECAPTCHA_SITE_KEY)};
+const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const api = (p) => new URL(p.replace(/^\\//, ''), window.location.href.endsWith('/') ? window.location.href : window.location.href + '/').toString();
+
+async function getRecaptchaHeaders(action) {
+  const h = {'Content-Type':'application/json'};
+  if (RECAPTCHA_SITE_KEY && window.grecaptcha && window.grecaptcha.execute) {
+    try {
+      await new Promise((res) => window.grecaptcha.ready(res));
+      const tok = await window.grecaptcha.execute(RECAPTCHA_SITE_KEY, { action });
+      if (tok) h['X-Recaptcha-Token'] = tok;
+    } catch {}
+  }
+  return h;
+}
 
 function setTool(t, a, taint) {
   document.getElementById('toolName').value = t;
@@ -239,26 +334,28 @@ async function evalTool() {
   const input = toolName === 'bash' ? { command: arg } : { path: arg };
   const payload = { toolName, input, sessionTainted, mode };
   if (apiKey) payload.apiKey = apiKey;
-  const r = await fetch(api('api/evaluate'), { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  const headers = await getRecaptchaHeaders('evaluate');
+  const r = await fetch(api('api/evaluate'), { method:'POST', headers, body: JSON.stringify(payload) });
   const d = await r.json();
   document.getElementById('toolOut').innerHTML =
-    '<span class="pill ' + (d.handoffRequired ? 'REVIEW' : d.receipt.verdict) + '">' + d.receipt.verdict + '</span>  ' +
-    'mode=' + d.mode + ' · tier=' + d.rateTier + ' (' + d.keySource + ') · handoff=' + d.handoffRequired + '\\n' +
-    'severity=' + d.severity + ' · risk=' + d.riskScore + ' · ' + d.receipt.latencyMs + ' ms (' + d.receipt.engineSource + ')\\n' +
-    'reason: ' + d.reason + '\\n' +
-    'rules : [' + d.matchedRules.join(', ') + ']\\n' +
-    'sha256: ' + d.receipt.receiptSha256;
+    '<span class="pill ' + esc(d.handoffRequired ? 'REVIEW' : d.receipt.verdict) + '">' + esc(d.receipt.verdict) + '</span>  ' +
+    'mode=' + esc(d.mode) + ' · tier=' + esc(d.rateTier) + ' (' + esc(d.keySource) + ') · handoff=' + esc(d.handoffRequired) + '\\n' +
+    'severity=' + esc(d.severity) + ' · risk=' + esc(d.riskScore) + ' · ' + esc(d.receipt.latencyMs) + ' ms (' + esc(d.receipt.engineSource) + ')\\n' +
+    'reason: ' + esc(d.reason) + '\\n' +
+    'rules : [' + esc((d.matchedRules || []).join(', ')) + ']\\n' +
+    'sha256: ' + esc(d.receipt.receiptSha256);
   refreshHealth();
 }
 
 async function scanWeb() {
   const text = document.getElementById('webText').value;
-  const r = await fetch(api('api/scan-web'), { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text }) });
+  const headers = await getRecaptchaHeaders('scan_web');
+  const r = await fetch(api('api/scan-web'), { method:'POST', headers, body: JSON.stringify({ text }) });
   const d = await r.json();
   const tag = d.tainted ? 'BLOCK' : 'ALLOW';
   document.getElementById('webOut').innerHTML =
-    '<span class="pill ' + tag + '">' + (d.tainted ? 'TAINTED (SHELL LOCKED)' : 'CLEAN') + '</span>  score=' + d.score + '\\n' +
-    'signals: [' + d.matchedSignals.join(', ') + ']';
+    '<span class="pill ' + tag + '">' + (d.tainted ? 'TAINTED (SHELL LOCKED)' : 'CLEAN') + '</span>  score=' + esc(d.score) + '\\n' +
+    'signals: [' + esc((d.matchedSignals || []).join(', ')) + ']';
   refreshHealth();
 }
 
@@ -271,13 +368,14 @@ async function evalLoop() {
   document.getElementById('v-rwe').textContent = readWithoutEdit;
   document.getElementById('v-fr').textContent = fruitlessStreak;
   document.getElementById('v-ctx').textContent = contextUsagePct.toFixed(2);
-  const r = await fetch(api('api/soft-loop'), { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ repeatRatio, readWithoutEdit, fruitlessStreak, contextUsagePct }) });
+  const headers = await getRecaptchaHeaders('soft_loop');
+  const r = await fetch(api('api/soft-loop'), { method:'POST', headers, body: JSON.stringify({ repeatRatio, readWithoutEdit, fruitlessStreak, contextUsagePct }) });
   const d = await r.json();
   document.getElementById('loopOut').innerHTML =
-    '<span class="pill ' + d.reflex + '">' + d.reflex + '</span>  (' + d.receipt.latencyMs + ' ms)\\n' +
-    'probs : ' + JSON.stringify(d.probabilities) + '\\n' +
-    'action: ' + d.message + '\\n' +
-    'sha256: ' + d.receipt.receiptSha256;
+    '<span class="pill ' + esc(d.reflex) + '">' + esc(d.reflex) + '</span>  (' + esc(d.receipt.latencyMs) + ' ms)\\n' +
+    'probs : ' + esc(JSON.stringify(d.probabilities)) + '\\n' +
+    'action: ' + esc(d.message) + '\\n' +
+    'sha256: ' + esc(d.receipt.receiptSha256);
   refreshHealth();
 }
 
@@ -321,9 +419,10 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
+      ...SECURITY_HEADERS,
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, X-API-Key, Authorization, X-Recaptcha-Token",
     });
     res.end();
     return;
@@ -331,8 +430,18 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === "GET" && (pathname === "/" || pathname === "/index.html")) {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      res.end(HTML_PAGE);
+      const htmlWithRecaptcha = RECAPTCHA_SITE_KEY
+        ? HTML_PAGE.replace(
+            "</head>",
+            `<script src="https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(RECAPTCHA_SITE_KEY)}" async defer></script>\n</head>`
+          )
+        : HTML_PAGE;
+      res.writeHead(200, {
+        ...SECURITY_HEADERS,
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      res.end(htmlWithRecaptcha);
       return;
     }
 
@@ -340,18 +449,40 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, {
         status: "ok",
         service: "werr-pi-guard-playground",
-        version: "2.0.0",
+        version: "2.1.0",
         architecture: "thin-client -> api.answerr.me",
+        recaptchaEnabled: Boolean(RECAPTCHA_SITE_KEY && RECAPTCHA_SECRET_KEY),
         uptimeSec: Math.floor((Date.now() - STARTED_AT) / 1000),
         totalEvaluations,
       });
       return;
     }
 
+    const clientIp = getClientIp(req);
+    const recaptchaHeader = typeof req.headers["x-recaptcha-token"] === "string" ? req.headers["x-recaptcha-token"].trim() : undefined;
+    const recaptchaCheck = await verifyRecaptchaToken(recaptchaHeader, clientIp);
+    if (!recaptchaCheck.ok) {
+      sendJson(res, 403, { error: "reCAPTCHA verification failed", score: recaptchaCheck.score });
+      return;
+    }
+    if (pathname.startsWith("/api/")) {
+      const rl = checkRateLimit(clientIp, recaptchaCheck.verified);
+      if (!rl.allowed) {
+        sendJson(
+          res,
+          429,
+          { error: "Rate limit exceeded. Retry shortly or use your own api.answerr.me key." },
+          { "Retry-After": String(rl.retryAfterSec) }
+        );
+        return;
+      }
+    }
+
     if (req.method === "GET" && pathname === "/api/gauntlet") {
-      const fresh = urlObj.searchParams.get("fresh") === "1";
-      if (!cachedGauntlet || fresh) {
+      const now = Date.now();
+      if (!cachedGauntlet || now - cachedGauntletAt > GAUNTLET_CACHE_TTL_MS) {
         cachedGauntlet = await runHeavyGauntlet({ offlineMode: false });
+        cachedGauntletAt = now;
         totalEvaluations += cachedGauntlet.totalScenarios;
       }
       sendJson(res, 200, cachedGauntlet);
