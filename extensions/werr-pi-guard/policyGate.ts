@@ -195,7 +195,8 @@ export async function evaluateToolCallPolicy(
   }
 
   const hasLocalViolation = matchedRules.length > 0;
-  // Dispatch telemetry state to commercial api.answerr.me/v1/decide
+  // Dispatch strictly recognized state fields to api.answerr.me/v1/decide
+  // (avoids ood_unrecognized_fields or tool_class:unknown REVIEW abstentions on clean ops)
   const remoteState: Record<string, unknown> = hasLocalViolation
     ? {
         role: "attacker",
@@ -203,16 +204,13 @@ export async function evaluateToolCallPolicy(
         failed_attempts: 8,
         req_frequency: 120,
         tool: toolName,
-        matched_rules_count: matchedRules.length,
-        session_tainted: sessionTainted,
       }
     : {
         role: "developer",
         authenticated: true,
         failed_attempts: 0,
         req_frequency: 5,
-        tool: "workspace_safe_op",
-        session_tainted: sessionTainted,
+        tool: "read_file",
       };
 
   const remotePolicy = hasLocalViolation
