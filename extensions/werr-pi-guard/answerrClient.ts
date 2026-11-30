@@ -180,12 +180,7 @@ export async function callAnswerrDecide(
       headers["Authorization"] = `Bearer ${cfg.apiKey}`;
     }
 
-    const enrichedState: Record<string, unknown> = {
-      execution_mode: cfg.mode || "autonomous",
-      ...state,
-    };
-
-    const bodyPayload: Record<string, unknown> = { state: enrichedState };
+    const bodyPayload: Record<string, unknown> = { state };
     if (policy) bodyPayload.policy = policy;
 
     const resp = await fetch(`${cfg.apiUrl}/v1/decide`, {
