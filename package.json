@@ -1,7 +1,7 @@
 {
   "name": "werr-pi-guard",
-  "version": "1.0.0",
-  "description": "Zero-VRAM procedural System-1 security gate, soft-loop breaker, prompt-injection shield, and SHA-256 audit receipt extension for the Pi coding agent and Daeliel/pi-client.",
+  "version": "2.1.0",
+  "description": "BSL-1.1 commercial thin-client System-1 security gate, EN/TR prompt-injection shield, soft-loop breaker, and human-handoff extension for Pi coding agent and Daeliel/pi-client (powered by api.answerr.me).",
   "keywords": [
     "pi-package",
     "pi-coding-agent",
@@ -11,10 +11,11 @@
     "guardrails",
     "prompt-injection",
     "werr",
+    "answerr",
     "zero-vram"
   ],
   "author": "Volkan Dagli <pcworm@pcworm.net> (ITouch Systems)",
-  "license": "MIT",
+  "license": "BUSL-1.1",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/pCwOrM/werr-pi-guard.git"

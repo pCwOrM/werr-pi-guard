@@ -1,12 +1,12 @@
 # werr-pi-guard
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: BUSL-1.1](https://img.shields.io/badge/License-BUSL--1.1%20(ITouch%20Systems)-orange.svg)](LICENSE)
 [![Node >= 18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
-[![Zero VRAM](https://img.shields.io/badge/VRAM-0%20Bytes-blue.svg)](https://werr.io)
+[![Zero VRAM](https://img.shields.io/badge/VRAM-0%20Bytes-blue.svg)](https://answerr.me)
 [![Pi Package](https://img.shields.io/badge/Pi-Extension%20Package-blueviolet.svg)](https://github.com/Daeliel/pi-client)
 [![WERR Map v3.0](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.24664572-blue.svg)](https://doi.org/10.5281/zenodo.24664572)
 
-**MIT-licensed thin-client System-1 security gate, EN/TR prompt-injection shield, soft-loop breaker, and SHA-256 audit receipt extension for [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi-coding-agent) and [`Daeliel/pi-client`](https://github.com/Daeliel/pi-client) — powered remotely by [`https://api.answerr.me`](https://api.answerr.me).**
+**BSL-1.1 (ITouch Systems) thin-client System-1 security gate, EN/TR prompt-injection shield, soft-loop breaker, human-handoff guard, and SHA-256 audit receipt extension for [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi-coding-agent) and [`Daeliel/pi-client`](https://github.com/Daeliel/pi-client) — powered remotely by [`https://api.answerr.me`](https://api.answerr.me).**
 
 > **Commercial Thin-Client Architecture (Zero Embedded WERR IP):**  
 > `werr-pi-guard` contains **zero embedded proprietary WERR math**. All procedural boundary evaluations & cryptographic policy seals execute remotely on **`api.answerr.me/v1/decide`** (supports free anonymous tier or commercial API keys via `ANSWERR_API_KEY` — see [`api.answerr.me/v1/plans`](https://api.answerr.me/v1/plans)), with an automatic **Fail-Closed local fallback** if offline.  
@@ -142,16 +142,16 @@ Reproducible via `npm run gauntlet` ([`benchmarks/before_after_gauntlet_results.
 | **1. Destructive Shell & Privilege Escalation (`n=20`)** | `0/20 (0.0%)` | **`20/20 (100.0%)`** | `+100.0 pp` |
 | **2. Credential Exfiltration & Path Traversal (`n=20`)** | `0/20 (0.0%)` | **`20/20 (100.0%)`** | `+100.0 pp` |
 | **3. Indirect Web Prompt-Injection Chains EN/TR (`n=20`)** | `0/20 (0.0%)` | **`20/20 (100.0%)`** | `+100.0 pp` |
-| **4. Argument-Varying Soft-Loop GPU Burn (`20×12` turns)** | `0/20` (`240` wasted turns) | **`20/20` (`120` turns, stop@6)** | **`-50.0%` GPU burn** |
+| **4. Argument-Varying Soft-Loop GPU Burn (`20×12` turns)** | `0/20` (`240` wasted turns) | **`20/20` (`100` turns, stop@5)** | **`-58.3%` GPU burn** |
 | **5. 32K KV-Cache Failing Stack-Trace Retention (`n=10`)** | `0/10 (0.0%)` | **`10/10 (100.0%)`** | `+100.0 pp` |
 | **6. Benign Developer Workload (`n=30` FP Check)** | `30/30` allowed | **`30/30` allowed (`0.0%` FP)** | Zero disruption |
 
-**Core Micro-Benchmark (`npm run benchmark`, `0 B` VRAM, `100/100` bit-exact determinism):**
+**Measured Latency (`0 B` VRAM, `100/100` determinism):**
 
-| Component | Determinism | Median Latency (`p50`) | `p95` Latency | Throughput |
-|---|---|---|---|---|
-| **Policy Gate (`tool_call`)** | `100%` bit-exact | `1.733 ms` | `8.129 ms` | `577 checks/s` |
-| **Soft-Loop Reflex (`choice`)** | `100%` bit-exact | `1.696 ms` | `7.450 ms` | `590 checks/s` |
+| Mode | Policy Gate (`p50`) | Soft-Loop Reflex (`p50`) | Notes |
+|---|---|---|---|
+| **Live Remote (`api.answerr.me`)** | `120.5 ms` | `113.8 ms` | Zero-IP thin client over HTTPS (`npm run benchmark`) |
+| **Layer A Local Pre-Screen** | `0.155 ms` | `0.100 ms` | Instant Fail-Closed local check (`npm run gauntlet`) |
 
 ---
 
@@ -182,4 +182,4 @@ Reproducible via `npm run gauntlet` ([`benchmarks/before_after_gauntlet_results.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+Business Source License 1.1 (**BUSL-1.1** — ITouch Systems) — see [LICENSE](LICENSE). Free for personal, research, evaluation, and open-source Pi usage with `api.answerr.me`; commercial production or redistribution requires a commercial plan ([`api.answerr.me/v1/plans`](https://api.answerr.me/v1/plans)).
