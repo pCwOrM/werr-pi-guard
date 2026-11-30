@@ -79,15 +79,56 @@ npm test
 npm run benchmark
 ```
 
+### Free Anonymous Tier vs. Paid Commercial API Key
+
+`werr-pi-guard` works **out-of-the-box with zero configuration** using the free anonymous tier on `https://api.answerr.me`. When you purchase a commercial API key at [`https://api.answerr.me/v1/plans`](https://api.answerr.me/v1/plans) for higher rate limits, SLA, and custom tenant policies, configure it in any of three ways (precedence: env var > persisted config > free tier):
+
+1. **Inside Pi (Recommended — persisted with `0600` permissions in `~/.pi/werr-pi-guard.json`):**
+   ```text
+   /werr-guard key ak_live_your_commercial_key
+   ```
+   To revert to the free anonymous tier: `/werr-guard key clear`.
+2. **Environment Variable:**
+   ```bash
+   export ANSWERR_API_KEY="ak_live_your_commercial_key"
+   ```
+3. **Config File (`~/.pi/werr-pi-guard.json`):**
+   ```json
+   {
+     "apiKey": "ak_live_your_commercial_key",
+     "mode": "autonomous",
+     "handoffWebhookUrl": "https://your-webhook.example/pi-handoff"
+   }
+   ```
+
+---
+
+### Default `autonomous` Mode & Human Handoff Callbacks
+
+By default, `werr-pi-guard` runs in **`autonomous` mode**:
+- Clean workspace tool calls execute automatically with zero friction.
+- Destructive commands / secret exfiltration / path traversal fail closed (`BLOCK`).
+- If `api.answerr.me` returns `REVIEW` / `ESCALATE` (or is unreachable), **or** if you switch to Human-in-the-Loop (`hitl`) mode via `/werr-guard mode hitl`, the guard automatically triggers a **Human Handoff** across all available channels:
+  1. **Pi Status Bar & Notification:** Updates status to `answerr:HANDOFF` (or `answerr:HITL`) and calls `ctx.ui.notify(...)`.
+  2. **Interactive Confirmation (`ctx.ui.confirm`):** Prompts the user directly when Pi UI confirmation is supported.
+  3. **Agent Follow-up Message (`pi.sendUserMessage`):** Informs the user why execution paused and instructs them to run `/werr-guard approve-once` or `/werr-guard mode autonomous`.
+  4. **Programmatic Callback & Webhook:** Fires `options.onHumanHandoff(event)` / `pi.onHumanHandoff(event)` and optionally POSTs JSON to `ANSWERR_HANDOFF_WEBHOOK` (or `/werr-guard callback <url>`).
+
 ---
 
 ## Interactive Pi Commands
 
 | Command | Action |
 |---|---|
-| `/werr-guard status` | Show guard enabled state, web prompt-injection taint status, receipt count, and EMA sample count |
+| `/werr-guard status` | Show enabled state, mode (`autonomous`/`hitl`), tier (`free_anonymous`/`paid_key`), masked key, taint, handoff state, and receipt count |
+| `/werr-guard mode autonomous` | Set default autonomous execution (clean ops auto-allow; threats fail closed) |
+| `/werr-guard mode hitl` | Switch to Human-in-the-Loop mode (pauses & notifies human for approval) |
+| `/werr-guard key <api_key>` | Save paid `api.answerr.me` key to `~/.pi/werr-pi-guard.json` (`0600`) |
+| `/werr-guard key clear` | Clear paid key and revert to free anonymous tier |
+| `/werr-guard approve-once` | Authorize one pending human-handoff tool call |
+| `/werr-guard callback <url>` | Set (or `clear`) webhook URL for human handoff JSON alerts |
 | `/werr-guard receipts` | Display the last 5 deterministic SHA-256 audit receipts |
-| `/werr-guard reset` | Clear session prompt-injection taint lock and soft-loop counters |
+| `/werr-guard reset` | Clear session prompt-injection taint lock, handoff flags, and soft-loop counters |
 | `/werr-guard on` / `off` | Enable or disable `werr-pi-guard` for the active session |
 
 ---

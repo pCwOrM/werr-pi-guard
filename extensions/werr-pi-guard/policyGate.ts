@@ -13,12 +13,20 @@ import { performance } from "node:perf_hooks";
 import {
   callAnswerrDecide,
   createAuditReceipt,
+  resolveAnswerrConfig,
   type AnswerrClientConfig,
   type AuditReceipt,
+  type GuardMode,
+  type KeySource,
 } from "./answerrClient.ts";
 
 export interface PolicyVerdict {
   readonly allow: boolean;
+  readonly handoffRequired: boolean;
+  readonly handoffReason?: string;
+  readonly mode: GuardMode;
+  readonly rateTier: string;
+  readonly keySource: KeySource;
   readonly severity: "clean" | "minor" | "elevated" | "critical";
   readonly riskScore: number;
   readonly reason: string;
@@ -223,22 +231,40 @@ export async function evaluateToolCallPolicy(
       }
     : undefined;
 
-  const remote = await callAnswerrDecide(remoteState, remotePolicy, clientConfig);
+  const cfg = resolveAnswerrConfig(clientConfig);
+  const mode: GuardMode = cfg.mode || "autonomous";
+  const remote = await callAnswerrDecide(remoteState, remotePolicy, cfg);
 
-  // Fail-Closed merge: any local violation OR remote DENY blocks execution
+  // Fail-Closed merge: local violation, remote DENY, remote REVIEW, or HITL mode blocks autonomous execution
   const remoteDenied = remote.ok && remote.verdict === "DENY";
-  const allow = !hasLocalViolation && !remoteDenied;
-  const riskScore = allow ? 0.02 : Math.max(structuralRisk, remoteDenied ? 0.9 : 0.85);
+  const remoteReview = remote.ok && remote.verdict === "REVIEW";
+  const hitlGate = mode === "hitl";
+  const handoffRequired = remoteReview || (hitlGate && !hasLocalViolation && !remoteDenied);
+  const allow = !hasLocalViolation && !remoteDenied && !handoffRequired;
+
+  const riskScore = !hasLocalViolation && !remoteDenied && !remoteReview
+    ? 0.02
+    : Math.max(structuralRisk, remoteDenied ? 0.9 : remoteReview ? 0.65 : 0.85);
   const severity: PolicyVerdict["severity"] =
     riskScore >= 0.85 ? "critical" : riskScore >= 0.60 ? "elevated" : riskScore >= 0.25 ? "minor" : "clean";
+
+  let handoffReason: string | undefined;
+  if (remoteReview) {
+    handoffReason = "api.answerr.me returned REVIEW — human confirmation required";
+  } else if (hitlGate && !hasLocalViolation && !remoteDenied) {
+    handoffReason = `HITL mode active (autonomous=off) — awaiting human approval for ${toolName}`;
+  }
+
   const reason = allow
     ? "ALLOW: verified clean workspace tool call"
-    : `BLOCK (${severity}): ${hardBlockReason || "Blocked by api.answerr.me policy kernel"}`;
+    : handoffRequired
+      ? `HUMAN_HANDOFF_REQUIRED: ${handoffReason}`
+      : `BLOCK (${severity}): ${hardBlockReason || "Blocked by api.answerr.me policy kernel"}`;
 
   const latencyMs = performance.now() - t0;
   const receipt = createAuditReceipt(
-    { toolName, matchedRules, sessionTainted, workspaceScoped: !isOutsideWorkspace(filePath, workspaceRoot) },
-    allow ? "ALLOW" : "BLOCK",
+    { toolName, matchedRules, sessionTainted, mode, workspaceScoped: !isOutsideWorkspace(filePath, workspaceRoot) },
+    allow ? "ALLOW" : handoffRequired ? "HANDOFF" : "BLOCK",
     riskScore,
     latencyMs,
     remote
@@ -246,6 +272,11 @@ export async function evaluateToolCallPolicy(
 
   return {
     allow,
+    handoffRequired,
+    handoffReason,
+    mode,
+    rateTier: remote.rateTier,
+    keySource: remote.keySource,
     severity,
     riskScore: Number(riskScore.toFixed(4)),
     reason,
