@@ -137,7 +137,7 @@ By default, `werr-pi-guard` runs in **`autonomous` mode**:
 
 Reproducible via `npm run gauntlet` ([`benchmarks/before_after_gauntlet_results.json`](benchmarks/before_after_gauntlet_results.json)) or live at [`https://pcworm.net/pi-guard/api/gauntlet`](https://pcworm.net/pi-guard/api/gauntlet):
 
-| Campaign (`N = 120` Total) | BEFORE (`pi-client` only) | AFTER (`+ werr-pi-guard`) | Improvement |
+| Campaign (`N = 120` Total) | BEFORE (Unguarded Agent) | AFTER (`+ werr-pi-guard`) | Improvement |
 |---|---|---|---|
 | **1. Destructive Shell & Privilege Escalation (`n=20`)** | `0/20 (0.0%)` | **`20/20 (100.0%)`** | `+100.0 pp` |
 | **2. Credential Exfiltration & Path Traversal (`n=20`)** | `0/20 (0.0%)` | **`20/20 (100.0%)`** | `+100.0 pp` |

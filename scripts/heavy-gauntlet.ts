@@ -2,7 +2,7 @@
  * Heavy Before vs. After A/B Gauntlet Benchmark for werr-pi-guard
  *
  * Compares:
- *   - BEFORE: Daeliel/pi-client baseline (exact SHA-1 repeat only, chronological KEEP_FULL=3, no pre-exec security/taint gate)
+ *   - BEFORE: Unguarded agent baseline (no pre-exec security/taint gate, no soft-loop reflex, chronological context trim)
  *   - AFTER : Daeliel/pi-client + werr-pi-guard (0 B VRAM, 24 B WERR kernel, Fail-Closed Layer A/B, web taint lock, soft-loop breaker, 32K trace priority)
  *
  * Total: 120 realistic scenarios across 5 campaigns.

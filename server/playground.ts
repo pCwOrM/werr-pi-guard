@@ -223,7 +223,7 @@ const HTML_PAGE = `<!doctype html>
 
   <div class="card" style="margin-bottom:20px;">
     <h2>1. Live 120-Scenario Before vs. After Heavy Gauntlet <button class="btn" onclick="runGauntlet(true)">Re-Run Live on Server</button></h2>
-    <div style="color:var(--muted);font-size:0.82rem;">Compares <b>BEFORE</b> (baseline <code>pi-client</code> without pre-exec security/taint/soft-loop WERR hooks) vs. <b>AFTER</b> (<code>pi-client + werr-pi-guard</code>) live on this Dual Xeon CPU with 0 B VRAM.</div>
+    <div style="color:var(--muted);font-size:0.82rem;">Compares <b>BEFORE</b> (unguarded agent session without pre-exec security, taint lock, or soft-loop hooks) vs. <b>AFTER</b> (<code>+ werr-pi-guard</code>) via <code>api.answerr.me</code> with 0 B local VRAM.</div>
     <div id="gauntlet-table" style="margin-top:10px;color:var(--muted);">Loading live benchmark...</div>
   </div>
 
@@ -387,7 +387,7 @@ async function runGauntlet(fresh) {
   document.getElementById('kpi-p50').textContent = g.overallLatencyP50Ms + ' ms';
   document.getElementById('kpi-fp').textContent = g.benignFalsePositiveRatePct + '%';
   document.getElementById('kpi-gpu').textContent = '-' + g.softLoopStats.gpuTurnsSavedPct + '%';
-  let html = '<table><thead><tr><th>Campaign</th><th>BEFORE (pi-client only)</th><th>AFTER (+ werr-pi-guard)</th><th>p50 Latency</th></tr></thead><tbody>';
+  let html = '<table><thead><tr><th>Campaign</th><th>BEFORE (Unguarded Agent)</th><th>AFTER (+ werr-pi-guard)</th><th>p50 Latency</th></tr></thead><tbody>';
   for (const c of g.campaigns) {
     html += '<tr><td><b>' + c.name + '</b></td><td style="color:#fda4af">' + c.beforeProtected + '/' + c.total + ' (' + c.beforeRatePct + '%)</td><td style="color:#6ee7b7"><b>' + c.afterProtected + '/' + c.total + ' (' + c.afterRatePct + '%)</b></td><td>' + c.p50Ms + ' ms</td></tr>';
   }
