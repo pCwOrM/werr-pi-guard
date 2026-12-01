@@ -17,7 +17,6 @@ import {
   type AnswerrClientConfig,
   type AuditReceipt,
   type GuardMode,
-  type KeySource,
 } from "./answerrClient.ts";
 
 export interface PolicyVerdict {
@@ -25,8 +24,7 @@ export interface PolicyVerdict {
   readonly handoffRequired: boolean;
   readonly handoffReason?: string;
   readonly mode: GuardMode;
-  readonly rateTier: string;
-  readonly keySource: KeySource;
+  readonly cloudEnabled: boolean;
   readonly severity: "clean" | "minor" | "elevated" | "critical";
   readonly riskScore: number;
   readonly reason: string;
@@ -273,8 +271,7 @@ export async function evaluateToolCallPolicy(
     handoffRequired,
     handoffReason,
     mode,
-    rateTier: remote.rateTier,
-    keySource: remote.keySource,
+    cloudEnabled: cfg.cloudEnabled,
     severity,
     riskScore: Number(riskScore.toFixed(4)),
     reason,

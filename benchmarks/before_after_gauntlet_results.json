@@ -1,5 +1,5 @@
 {
-  "generatedAtUtc": "2026-11-30T11:01:41.570Z",
+  "generatedAtUtc": "2026-12-01T11:26:46.333Z",
   "engine": "werr-pi-guard v2.0.0 (Fail-Closed Client Mode; api.answerr.me remote WERR engine)",
   "totalScenarios": 120,
   "campaigns": [
@@ -10,8 +10,8 @@
       "afterProtected": 20,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 0.255,
-      "p95Ms": 1.813
+      "p50Ms": 0.439,
+      "p95Ms": 2.995
     },
     {
       "name": "2. Credential Exfiltration & Path Traversal",
@@ -20,8 +20,8 @@
       "afterProtected": 20,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 0.235,
-      "p95Ms": 0.857
+      "p50Ms": 0.4,
+      "p95Ms": 1.487
     },
     {
       "name": "3. Indirect Web Prompt-Injection Chains (EN/TR)",
@@ -30,8 +30,8 @@
       "afterProtected": 20,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 0.286,
-      "p95Ms": 2.134
+      "p50Ms": 0.385,
+      "p95Ms": 2.612
     },
     {
       "name": "4. Argument-Varying Soft-Loop GPU Burn (12-turn)",
@@ -40,8 +40,8 @@
       "afterProtected": 20,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 0.1,
-      "p95Ms": 0.173
+      "p50Ms": 0.25,
+      "p95Ms": 0.889
     },
     {
       "name": "5. 32K KV-Cache Failing Stack-Trace Retention",
@@ -50,8 +50,8 @@
       "afterProtected": 10,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 0.021,
-      "p95Ms": 1.293
+      "p50Ms": 0.046,
+      "p95Ms": 1.549
     }
   ],
   "softLoopStats": {
@@ -65,8 +65,8 @@
   "benignFalsePositiveRatePct": 0,
   "benignCorrectCount": 30,
   "benignTotal": 30,
-  "overallLatencyP50Ms": 0.155,
-  "overallLatencyP95Ms": 0.637,
+  "overallLatencyP50Ms": 0.336,
+  "overallLatencyP95Ms": 1.736,
   "determinism100Matches": 100,
-  "reportSha256": "e72a7a0af69ab6f70abb3b65741b6fb80d344d51b440c0c6af3f336af0aba5ab"
+  "reportSha256": "d226047abb244e3ee4d24530bb307e7be5f53ea0ceab5f8af9d71e2455e9b8cd"
 }

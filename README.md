@@ -8,8 +8,8 @@
 
 **MIT-licensed thin-client System-1 security gate, EN/TR prompt-injection shield, soft-loop breaker, human-handoff guard, and SHA-256 audit receipt extension for [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi-coding-agent) and [`Daeliel/pi-client`](https://github.com/Daeliel/pi-client) — powered remotely by [`https://api.answerr.me`](https://api.answerr.me).**
 
-> **Commercial Thin-Client Architecture (Zero Embedded WERR IP):**  
-> `werr-pi-guard` contains **zero embedded proprietary WERR math**. All procedural boundary evaluations & cryptographic policy seals execute remotely on **`api.answerr.me/v1/decide`** (supports free anonymous tier or commercial API keys via `ANSWERR_API_KEY` — see [`api.answerr.me/v1/plans`](https://api.answerr.me/v1/plans)), with an automatic **Fail-Closed local fallback** if offline.  
+> **100% Local Offline by Default (MIT License, Zero Embedded WERR IP):**  
+> By default, `werr-pi-guard` runs **100% locally with zero network calls** (`cloud: off`). Optionally, users can enable the **free, keyless** `https://api.answerr.me` cloud mode (`/werr-guard cloud on` or `ANSWERR_CLOUD=1`) for remote WERR boundary evaluation and cryptographic `policy_seal` receipts. Zero proprietary WERR math is bundled in this repository.  
 > 🌐 **Live Interactive Playground:** **[`https://pcworm.net/pi-guard/`](https://pcworm.net/pi-guard/)**  
 > 🗺️ **[WERR × Pi Ecosystem Blueprint & Roadmap](docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md)** — Full 5-point `pi-client` injection map + 6 upcoming Pi extensions.
 
@@ -63,10 +63,9 @@ Built on the public `Quadro (2×2)` + cyclic $\mathbb{Z}/9\mathbb{Z}$ ($36{\time
 ```bash
 pi install git:github.com/pCwOrM/werr-pi-guard
 
-# Optional commercial API key for higher rate limits & dedicated tenant policies:
-export ANSWERR_API_KEY="your_api_key_here"
-# Optional self-hosted enterprise endpoint (defaults to https://api.answerr.me):
-export ANSWERR_API_URL="https://api.answerr.me"
+# Runs 100% locally offline by default (0 network calls).
+# Optional: enable keyless free api.answerr.me cloud mode:
+export ANSWERR_CLOUD="1"
 ```
 
 ### Local Development & Verification
@@ -79,26 +78,18 @@ npm test
 npm run benchmark
 ```
 
-### Free Anonymous Tier vs. Paid Commercial API Key
+### 100% Local Offline Default vs. Optional Keyless `api.answerr.me` Cloud
 
-`werr-pi-guard` works **out-of-the-box with zero configuration** using the free anonymous tier on `https://api.answerr.me`. When you purchase a commercial API key at [`https://api.answerr.me/v1/plans`](https://api.answerr.me/v1/plans) for higher rate limits, SLA, and custom tenant policies, configure it in any of three ways (precedence: env var > persisted config > free tier):
+`werr-pi-guard` works **100% locally offline by default (`cloudEnabled: false`)** — no data leaves your machine. If you want remote WERR boundary evaluation and cryptographic `policy_seal` receipts from the free, keyless `https://api.answerr.me` service:
 
-1. **Inside Pi (Recommended — persisted with `0600` permissions in `~/.pi/werr-pi-guard.json`):**
+1. **Inside Pi (persisted in `~/.pi/werr-pi-guard.json`):**
    ```text
-   /werr-guard key ak_live_your_commercial_key
+   /werr-guard cloud on
    ```
-   To revert to the free anonymous tier: `/werr-guard key clear`.
+   To return to 100% local offline mode: `/werr-guard cloud off`.
 2. **Environment Variable:**
    ```bash
-   export ANSWERR_API_KEY="ak_live_your_commercial_key"
-   ```
-3. **Config File (`~/.pi/werr-pi-guard.json`):**
-   ```json
-   {
-     "apiKey": "ak_live_your_commercial_key",
-     "mode": "autonomous",
-     "handoffWebhookUrl": "https://your-webhook.example/pi-handoff"
-   }
+   export ANSWERR_CLOUD="1"
    ```
 
 ---
@@ -108,8 +99,8 @@ npm run benchmark
 By default, `werr-pi-guard` runs in **`autonomous` mode**:
 - Clean workspace tool calls execute automatically with zero friction.
 - Destructive commands / secret exfiltration / path traversal fail closed (`BLOCK`).
-- If `api.answerr.me` returns `REVIEW` / `ESCALATE` (or is unreachable), **or** if you switch to Human-in-the-Loop (`hitl`) mode via `/werr-guard mode hitl`, the guard automatically triggers a **Human Handoff** across all available channels:
-  1. **Pi Status Bar & Notification:** Updates status to `answerr:HANDOFF` (or `answerr:HITL`) and calls `ctx.ui.notify(...)`.
+- If `api.answerr.me` (when cloud mode is enabled) returns `REVIEW` / `ESCALATE`, **or** if you switch to Human-in-the-Loop (`hitl`) mode via `/werr-guard mode hitl`, the guard automatically triggers a **Human Handoff** across all available channels:
+  1. **Pi Status Bar & Notification:** Updates status to `guard:HANDOFF` (or `guard:HITL`) and calls `ctx.ui.notify(...)`.
   2. **Interactive Confirmation (`ctx.ui.confirm`):** Prompts the user directly when Pi UI confirmation is supported.
   3. **Agent Follow-up Message (`pi.sendUserMessage`):** Informs the user why execution paused and instructs them to run `/werr-guard approve-once` or `/werr-guard mode autonomous`.
   4. **Programmatic Callback & Webhook:** Fires `options.onHumanHandoff(event)` / `pi.onHumanHandoff(event)` and optionally POSTs JSON to `ANSWERR_HANDOFF_WEBHOOK` (or `/werr-guard callback <url>`).
@@ -120,11 +111,10 @@ By default, `werr-pi-guard` runs in **`autonomous` mode**:
 
 | Command | Action |
 |---|---|
-| `/werr-guard status` | Show enabled state, mode (`autonomous`/`hitl`), tier (`free_anonymous`/`paid_key`), masked key, taint, handoff state, and receipt count |
+| `/werr-guard status` | Show enabled state, mode (`autonomous`/`hitl`), cloud (`off`=local / `on`=free `api.answerr.me`), taint, handoff state, and receipt count |
 | `/werr-guard mode autonomous` | Set default autonomous execution (clean ops auto-allow; threats fail closed) |
 | `/werr-guard mode hitl` | Switch to Human-in-the-Loop mode (pauses & notifies human for approval) |
-| `/werr-guard key <api_key>` | Save paid `api.answerr.me` key to `~/.pi/werr-pi-guard.json` (`0600`) |
-| `/werr-guard key clear` | Clear paid key and revert to free anonymous tier |
+| `/werr-guard cloud on \| off` | Toggle optional keyless free `api.answerr.me` mode (default: `off`, 100% local) |
 | `/werr-guard approve-once` | Authorize one pending human-handoff tool call |
 | `/werr-guard callback <url>` | Set (or `clear`) webhook URL for human handoff JSON alerts |
 | `/werr-guard receipts` | Display the last 5 deterministic SHA-256 audit receipts |
@@ -182,4 +172,4 @@ Reproducible via `npm run gauntlet` ([`benchmarks/before_after_gauntlet_results.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE). Optional hosted commercial plans for `api.answerr.me` are available at [`api.answerr.me/v1/plans`](https://api.answerr.me/v1/plans).
+MIT License — see [LICENSE](LICENSE).

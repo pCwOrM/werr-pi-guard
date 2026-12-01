@@ -10,7 +10,6 @@
 import {
   dispatchHandoffWebhook,
   getGuardConfigPath,
-  maskApiKey,
   resolveAnswerrConfig,
   savePersistedConfig,
   type AnswerrClientConfig,
@@ -68,6 +67,7 @@ export default function werrPiGuard(pi: PiExtensionAPI, options?: WerrPiGuardOpt
   let pendingHandoff = false;
   let approveOncePending = false;
   let sessionModeOverride: GuardMode | undefined;
+  let sessionCloudOverride: boolean | undefined;
   const loopMonitor = new SoftLoopMonitor();
   const receipts: AuditReceipt[] = [];
 
@@ -75,6 +75,7 @@ export default function werrPiGuard(pi: PiExtensionAPI, options?: WerrPiGuardOpt
     return resolveAnswerrConfig({
       ...options?.clientOverrides,
       ...(sessionModeOverride ? { mode: sessionModeOverride } : {}),
+      ...(sessionCloudOverride !== undefined ? { cloudEnabled: sessionCloudOverride } : {}),
     });
   }
 
@@ -87,14 +88,16 @@ export default function werrPiGuard(pi: PiExtensionAPI, options?: WerrPiGuardOpt
     if (!ctx.hasUI || !ctx.ui?.setStatus) return;
     const cfg = currentConfig();
     const tag = !enabled
-      ? "answerr:OFF"
+      ? "guard:OFF"
       : pendingHandoff
-        ? "answerr:HANDOFF"
+        ? "guard:HANDOFF"
         : sessionTainted
-          ? "answerr:TAINTED"
+          ? "guard:TAINTED"
           : cfg.mode === "hitl"
-            ? "answerr:HITL"
-            : "answerr:AUTO";
+            ? "guard:HITL"
+            : cfg.cloudEnabled
+              ? "guard:CLOUD"
+              : "guard:LOCAL";
     ctx.ui.setStatus("werr-pi-guard", tag);
   }
 
@@ -286,7 +289,7 @@ export default function werrPiGuard(pi: PiExtensionAPI, options?: WerrPiGuardOpt
 
   pi.registerCommand("werr-guard", {
     description:
-      "Configure werr-pi-guard (status | mode autonomous|hitl | key <api_key>|clear | approve-once | callback <url>|clear | receipts | reset | help)",
+      "Configure werr-pi-guard (status | mode autonomous|hitl | cloud on|off | approve-once | callback <url>|clear | receipts | reset | help)",
     handler: async (args, ctx) => {
       const parts = (args || "status").trim().split(/\s+/);
       const sub = (parts[0] || "status").toLowerCase();
@@ -294,7 +297,7 @@ export default function werrPiGuard(pi: PiExtensionAPI, options?: WerrPiGuardOpt
 
       if (sub === "on") {
         enabled = true;
-        ctx.ui?.notify?.("[werr-pi-guard] Enabled (api.answerr.me thin-client guard active)", "info");
+        ctx.ui?.notify?.("[werr-pi-guard] Enabled (100% local offline guard active)", "info");
       } else if (sub === "off") {
         enabled = false;
         ctx.ui?.notify?.("[werr-pi-guard] Disabled for current session", "warning");
@@ -324,24 +327,26 @@ export default function werrPiGuard(pi: PiExtensionAPI, options?: WerrPiGuardOpt
         } else {
           ctx.ui?.notify?.("[werr-pi-guard] Usage: /werr-guard mode autonomous | hitl", "warning");
         }
-      } else if (sub === "key") {
-        if (!arg1) {
-          const cfg = currentConfig();
+      } else if (sub === "cloud") {
+        const target = arg1.toLowerCase();
+        if (target === "on" || target === "true") {
+          sessionCloudOverride = true;
+          savePersistedConfig({ cloudEnabled: true });
           ctx.ui?.notify?.(
-            `[werr-pi-guard] Current key: ${maskApiKey(cfg.apiKey)} (source=${cfg.keySource}, config=${getGuardConfigPath()}). ` +
-              `Usage: /werr-guard key <your_paid_api_key> | /werr-guard key clear`,
+            `[werr-pi-guard] Optional keyless cloud mode ENABLED (https://api.answerr.me). Saved to ${getGuardConfigPath()}.`,
             "info"
           );
-        } else if (arg1.toLowerCase() === "clear" || arg1.toLowerCase() === "none") {
-          savePersistedConfig({ apiKey: undefined });
+        } else if (target === "off" || target === "false") {
+          sessionCloudOverride = false;
+          savePersistedConfig({ cloudEnabled: false });
           ctx.ui?.notify?.(
-            "[werr-pi-guard] Paid API key cleared. Guard will use free anonymous tier on api.answerr.me.",
+            "[werr-pi-guard] Cloud mode DISABLED. Guard is 100% local offline (0 network calls).",
             "info"
           );
         } else {
-          savePersistedConfig({ apiKey: arg1 });
+          const cfg = currentConfig();
           ctx.ui?.notify?.(
-            `[werr-pi-guard] Commercial API key saved (${maskApiKey(arg1)}) to ${getGuardConfigPath()}. Paid tier active!`,
+            `[werr-pi-guard] cloud=${cfg.cloudEnabled ? "on (free api.answerr.me)" : "off (100% local)"}. Usage: /werr-guard cloud on | off`,
             "info"
           );
         }
@@ -382,11 +387,10 @@ export default function werrPiGuard(pi: PiExtensionAPI, options?: WerrPiGuardOpt
         ctx.ui?.notify?.(
           [
             "[werr-pi-guard] Commands:",
-            "  /werr-guard status            — show mode, tier (free/paid), key, taint, receipts",
+            "  /werr-guard status            — show mode, cloud (off=local / on=free api.answerr.me), taint, receipts",
             "  /werr-guard mode autonomous   — default autonomous execution with Fail-Closed guard",
             "  /werr-guard mode hitl         — require human confirmation & handoff callbacks",
-            "  /werr-guard key <api_key>     — save paid api.answerr.me key (~/.pi/werr-pi-guard.json)",
-            "  /werr-guard key clear         — revert to free anonymous tier",
+            "  /werr-guard cloud on | off    — toggle optional keyless free api.answerr.me (default: off)",
             "  /werr-guard approve-once      — authorize one pending human-handoff tool call",
             "  /werr-guard callback <url>    — set webhook POST URL for human handoff alerts",
             "  /werr-guard on | off | reset | receipts",
@@ -396,7 +400,7 @@ export default function werrPiGuard(pi: PiExtensionAPI, options?: WerrPiGuardOpt
       } else {
         const cfg = currentConfig();
         ctx.ui?.notify?.(
-          `[werr-pi-guard] enabled=${enabled} | mode=${cfg.mode} | tier=${cfg.tier} (${maskApiKey(cfg.apiKey)}) | api=${cfg.apiUrl} | tainted=${sessionTainted} | handoff=${pendingHandoff} | receipts=${receipts.length}`,
+          `[werr-pi-guard] enabled=${enabled} | mode=${cfg.mode} | cloud=${cfg.cloudEnabled ? "on (free api.answerr.me)" : "off (100% local)"} | tainted=${sessionTainted} | handoff=${pendingHandoff} | receipts=${receipts.length}`,
           "info"
         );
       }
