@@ -1,12 +1,12 @@
 # werr-pi-guard
 
-[![License: BUSL-1.1](https://img.shields.io/badge/License-BUSL--1.1%20(ITouch%20Systems)-orange.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Node >= 18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
 [![Zero VRAM](https://img.shields.io/badge/VRAM-0%20Bytes-blue.svg)](https://answerr.me)
 [![Pi Package](https://img.shields.io/badge/Pi-Extension%20Package-blueviolet.svg)](https://github.com/Daeliel/pi-client)
 [![WERR Map v3.0](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.24664572-blue.svg)](https://doi.org/10.5281/zenodo.24664572)
 
-**BSL-1.1 (ITouch Systems) thin-client System-1 security gate, EN/TR prompt-injection shield, soft-loop breaker, human-handoff guard, and SHA-256 audit receipt extension for [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi-coding-agent) and [`Daeliel/pi-client`](https://github.com/Daeliel/pi-client) — powered remotely by [`https://api.answerr.me`](https://api.answerr.me).**
+**MIT-licensed thin-client System-1 security gate, EN/TR prompt-injection shield, soft-loop breaker, human-handoff guard, and SHA-256 audit receipt extension for [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi-coding-agent) and [`Daeliel/pi-client`](https://github.com/Daeliel/pi-client) — powered remotely by [`https://api.answerr.me`](https://api.answerr.me).**
 
 > **Commercial Thin-Client Architecture (Zero Embedded WERR IP):**  
 > `werr-pi-guard` contains **zero embedded proprietary WERR math**. All procedural boundary evaluations & cryptographic policy seals execute remotely on **`api.answerr.me/v1/decide`** (supports free anonymous tier or commercial API keys via `ANSWERR_API_KEY` — see [`api.answerr.me/v1/plans`](https://api.answerr.me/v1/plans)), with an automatic **Fail-Closed local fallback** if offline.  
@@ -182,4 +182,4 @@ Reproducible via `npm run gauntlet` ([`benchmarks/before_after_gauntlet_results.
 
 ## License
 
-Business Source License 1.1 (**BUSL-1.1** — ITouch Systems) — see [LICENSE](LICENSE). Free for personal, research, evaluation, and open-source Pi usage with `api.answerr.me`; commercial production or redistribution requires a commercial plan ([`api.answerr.me/v1/plans`](https://api.answerr.me/v1/plans)).
+MIT License — see [LICENSE](LICENSE). Optional hosted commercial plans for `api.answerr.me` are available at [`api.answerr.me/v1/plans`](https://api.answerr.me/v1/plans).

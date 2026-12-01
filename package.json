@@ -1,7 +1,7 @@
 {
   "name": "werr-pi-guard",
   "version": "2.1.0",
-  "description": "BSL-1.1 commercial thin-client System-1 security gate, EN/TR prompt-injection shield, soft-loop breaker, and human-handoff extension for Pi coding agent and Daeliel/pi-client (powered by api.answerr.me).",
+  "description": "MIT-licensed thin-client System-1 security gate, EN/TR prompt-injection shield, soft-loop breaker, and human-handoff extension for Pi coding agent and Daeliel/pi-client (powered by api.answerr.me).",
   "keywords": [
     "pi-package",
     "pi-coding-agent",
@@ -15,7 +15,7 @@
     "zero-vram"
   ],
   "author": "Volkan Dagli <pcworm@pcworm.net> (ITouch Systems)",
-  "license": "BUSL-1.1",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/pCwOrM/werr-pi-guard.git"
