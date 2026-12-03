@@ -160,9 +160,10 @@ Reproducible via `npm run gauntlet` ([`benchmarks/before_after_gauntlet_results.
 
 ---
 
-## Scientific Foundations & References
+## Scientific Foundations & Formal Verification Backing
 
 - **WERR Map v3.0:** V. Dağlı, Z. Dağlı, D. Dağlı, *Universal Procedural Boundary Decision Map: Constant-Storage Real-Time Edge Triage Across Heterogeneous Domains*, Zenodo v3.0 [`10.5281/zenodo.24664572`](https://doi.org/10.5281/zenodo.24664572) · `arXiv:2609.25498` · Code: [`pCwOrM/werr`](https://github.com/pCwOrM/werr) · Open HF Dataset: [`pCwOrM/werr_open_decisions`](https://huggingface.co/datasets/pCwOrM/werr_open_decisions)
+- **Machine-Checked Lean 4 Proof Corpus (`10 Suites · 764 Theorems/Lemmas · 0 sorry`):** The underlying $\mathbb{Z}/9\mathbb{Z}$ (`ZMod 9`) principal ideal closure, `Q16.16` fixed-point overflow bounds, modular algebra invariants, and companion algebraic gates are formally proved in Lean 4 across [`pCwOrM/werracle`](https://github.com/pCwOrM/werracle) (`41` thms, `arXiv:2609.33066`), [`pCwOrM/general-divisor-theorem`](https://github.com/pCwOrM/general-divisor-theorem) (`82` thms, `arXiv:submit/8445788`), [`Lexovian/gap-lean4-port`](https://github.com/Lexovian/gap-lean4-port) (`115` thms), and the [Canonical Lean 4 Ecosystem Registry](https://github.com/pCwOrM/fractal-neural-synthesis/blob/master/docs/LEAN4_ECOSYSTEM_PROOFS.md).
 - **Fractal Neural Synthesis (FNS v4.0):** `arXiv:2611.32393 [cs.LG]` · Zenodo [`10.5281/zenodo.24495977`](https://doi.org/10.5281/zenodo.24495977) · SSRN [`7659198`](https://doi.org/10.2139/ssrn.7659198)
 - **Orbital Error Dynamics (OED v4.0):** `arXiv:2609.30115 [cs.NE]` · Zenodo [`10.5281/zenodo.24642180`](https://doi.org/10.5281/zenodo.24642180)
 - **Lean 4 Formal Verification (`ZMod 9`):** `arXiv:2609.33066 [cs.LO]` · Zenodo [`10.5281/zenodo.22867037`](https://doi.org/10.5281/zenodo.22867037)
