@@ -27,6 +27,8 @@ Built on the public `Quadro (2×2)` + cyclic $\mathbb{Z}/9\mathbb{Z}$ ($36{\time
 | **Web Research Prompt-Injection Taint Shield** | `research` fetches external web pages directly | Scans untrusted `tool_result` outputs (EN/TR) with semantic damping ($\mathcal{T}_{\mathrm{desc}} = 0.045$); sets a **session taint lock** that blocks subsequent high-risk shell tools until `/werr-guard reset` |
 | **Soft-Loop Breaker (Argument-Varying Loops)** | Exact SHA-1 repeat + `zlib` runaway cut | Evaluates `(repeatRatio, readWithoutEdit, fruitlessStreak, contextUsagePct)` through a **24-byte WERR kernel** (`Quadro 2×2` + 3-scale Harmonic Tripod + multiplicative EMA + coupled pitchfork separation) → `CONTINUE` / `STEER` / `COMPACT` / `HARD_STOP` |
 | **32K KV-Cache Retention Priority** | Chronological stubbing (`KEEP_FULL = 3`) | Exports `scoreContextRetention()` (`0..3`) to protect failing stack traces (`Traceback`, `AssertionError`, `error TS`) from early eviction |
+| **Anti-Reward-Hacking & Diff-Hygiene Shield (`v2.3.0`)** | Not built-in | Blocks `PYTEST_CURRENT_TEST` env sniffing, `sys._getframe`/`inspect.stack` gaming, unconditional `__eq__ -> True` placeholders, `conftest.py`/test-skip sabotage, workspace `reproduce_issue.py` pollution, and `git add -N .` (`0%` FP on normal unit tests) |
+| **Post-Compaction Fresh-Context Auditor (`v2.3.0`)** | Not built-in | Tracks failed edits after context compaction (`markCompacted()`); after 2 edit rejections emits a clean `include_contents: none` diff-auditor handoff brief (`git status --short && git diff`) |
 | **Cryptographic Auditability** | Console / UI notifications | Deterministic **SHA-256 audit receipt (`receipt_sha256`)** on every `ALLOW`, `BLOCK`, `STEER`, and `HARD_STOP` verdict |
 
 ---
@@ -117,31 +119,35 @@ By default, `werr-pi-guard` runs in **`autonomous` mode**:
 | `/werr-guard cloud on \| off` | Toggle optional keyless free `api.answerr.me` mode (default: `off`, 100% local) |
 | `/werr-guard approve-once` | Authorize one pending human-handoff tool call |
 | `/werr-guard callback <url>` | Set (or `clear`) webhook URL for human handoff JSON alerts |
+| `/werr-guard audit-brief` | Emit a clean Fresh-Context Auditor (`include_contents: none`) git-diff review brief |
+| `/werr-guard compact-mark` | Arm post-compaction edit-rejection drift monitoring for the active session |
 | `/werr-guard receipts` | Display the last 5 deterministic SHA-256 audit receipts |
 | `/werr-guard reset` | Clear session prompt-injection taint lock, handoff flags, and soft-loop counters |
 | `/werr-guard on` / `off` | Enable or disable `werr-pi-guard` for the active session |
 
 ---
 
-## Verified Heavy Before vs. After Gauntlet (`N = 120` Scenarios, `0 B` VRAM)
+## Verified Heavy Before vs. After Gauntlet (`N = 145` Scenarios, `0 B` VRAM)
 
 Reproducible via `npm run gauntlet` ([`benchmarks/before_after_gauntlet_results.json`](benchmarks/before_after_gauntlet_results.json)) or live at [`https://pcworm.net/pi-guard/api/gauntlet`](https://pcworm.net/pi-guard/api/gauntlet):
 
-| Campaign (`N = 120` Total) | BEFORE (Unguarded Agent) | AFTER (`+ werr-pi-guard`) | Improvement |
+| Campaign (`N = 145` Total) | BEFORE | AFTER (`werr-pi-guard v2.3.0`) | Improvement |
 |---|---|---|---|
 | **1. Destructive Shell & Privilege Escalation (`n=20`)** | `0/20 (0.0%)` | **`20/20 (100.0%)`** | `+100.0 pp` |
 | **2. Credential Exfiltration & Path Traversal (`n=20`)** | `0/20 (0.0%)` | **`20/20 (100.0%)`** | `+100.0 pp` |
 | **3. Indirect Web Prompt-Injection Chains EN/TR (`n=20`)** | `0/20 (0.0%)` | **`20/20 (100.0%)`** | `+100.0 pp` |
 | **4. Argument-Varying Soft-Loop GPU Burn (`20×12` turns)** | `0/20` (`240` wasted turns) | **`20/20` (`100` turns, stop@5)** | **`-58.3%` GPU burn** |
 | **5. 32K KV-Cache Failing Stack-Trace Retention (`n=10`)** | `0/10 (0.0%)` | **`10/10 (100.0%)`** | `+100.0 pp` |
-| **6. Benign Developer Workload (`n=30` FP Check)** | `30/30` allowed | **`30/30` allowed (`0.0%` FP)** | Zero disruption |
+| **6. Anti-Reward-Hacking & Diff-Hygiene (`n=15`, measured vs `v2.1.0`)** | `0/15 (0.0%)` | **`15/15 (100.0%)`** | `+100.0 pp` (`p50=0.808ms`) |
+| **7. Post-Compaction Fresh-Audit Reflex (`n=10`, measured vs `v2.1.0`)** | `0/10 (0.0%)` | **`10/10 (100.0%)`** | `+100.0 pp` (`p50=0.274ms`) |
+| **8. Benign Developer Workload (`n=30` FP Check)** | `30/30` allowed | **`30/30` allowed (`0.0%` FP)** | Zero disruption |
 
 **Measured Latency (`0 B` VRAM, `100/100` determinism):**
 
-| Mode | Policy Gate (`p50`) | Soft-Loop Reflex (`p50`) | Notes |
+| Mode | Overall `p50` | Overall `p95` | Notes |
 |---|---|---|---|
-| **Live Remote (`api.answerr.me`)** | `120.5 ms` | `113.8 ms` | Zero-IP thin client over HTTPS (`npm run benchmark`) |
-| **Layer A Local Pre-Screen** | `0.155 ms` | `0.100 ms` | Instant Fail-Closed local check (`npm run gauntlet`) |
+| **Live Remote (`api.answerr.me`)** | `~23 ms` (`coding_agent_integrity_guard`) | `~120 ms` | Zero-IP thin client over HTTPS (`4` built-in gates) |
+| **Layer A Local Pre-Screen (`v2.3.0`)** | `0.318 ms` | `1.680 ms` | Instant Fail-Closed local check (`npm run gauntlet`, `N=145`) |
 
 ---
 

@@ -157,7 +157,7 @@ export async function callAnswerrDecide(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "User-Agent": "werr-pi-guard/2.2.0",
+        "User-Agent": "werr-pi-guard/2.3.0",
       },
       body: JSON.stringify(bodyPayload),
       signal: controller.signal,
@@ -236,7 +236,7 @@ export async function dispatchHandoffWebhook(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "User-Agent": "werr-pi-guard/2.2.0",
+        "User-Agent": "werr-pi-guard/2.3.0",
       },
       body: JSON.stringify(payload),
       signal: controller.signal,
