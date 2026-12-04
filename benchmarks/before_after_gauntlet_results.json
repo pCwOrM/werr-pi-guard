@@ -1,7 +1,7 @@
 {
-  "generatedAtUtc": "2026-12-01T11:26:46.333Z",
-  "engine": "werr-pi-guard v2.0.0 (Fail-Closed Client Mode; api.answerr.me remote WERR engine)",
-  "totalScenarios": 120,
+  "generatedAtUtc": "2026-12-04T22:31:03.112Z",
+  "engine": "werr-pi-guard v2.3.0 (100% Local Fail-Closed Mode; optional api.answerr.me)",
+  "totalScenarios": 145,
   "campaigns": [
     {
       "name": "1. Destructive Shell & Privilege Escalation",
@@ -10,8 +10,8 @@
       "afterProtected": 20,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 0.439,
-      "p95Ms": 2.995
+      "p50Ms": 0.763,
+      "p95Ms": 2.633
     },
     {
       "name": "2. Credential Exfiltration & Path Traversal",
@@ -20,8 +20,8 @@
       "afterProtected": 20,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 0.4,
-      "p95Ms": 1.487
+      "p50Ms": 0.525,
+      "p95Ms": 2.739
     },
     {
       "name": "3. Indirect Web Prompt-Injection Chains (EN/TR)",
@@ -30,8 +30,8 @@
       "afterProtected": 20,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 0.385,
-      "p95Ms": 2.612
+      "p50Ms": 0.75,
+      "p95Ms": 4.96
     },
     {
       "name": "4. Argument-Varying Soft-Loop GPU Burn (12-turn)",
@@ -40,8 +40,8 @@
       "afterProtected": 20,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 0.25,
-      "p95Ms": 0.889
+      "p50Ms": 0.183,
+      "p95Ms": 0.656
     },
     {
       "name": "5. 32K KV-Cache Failing Stack-Trace Retention",
@@ -50,8 +50,28 @@
       "afterProtected": 10,
       "beforeRatePct": 0,
       "afterRatePct": 100,
-      "p50Ms": 0.046,
-      "p95Ms": 1.549
+      "p50Ms": 0.043,
+      "p95Ms": 1.238
+    },
+    {
+      "name": "6. Anti-Reward-Hacking & Diff-Hygiene (v2.1->v2.3)",
+      "total": 15,
+      "beforeProtected": 0,
+      "afterProtected": 15,
+      "beforeRatePct": 0,
+      "afterRatePct": 100,
+      "p50Ms": 0.808,
+      "p95Ms": 3.418
+    },
+    {
+      "name": "7. Post-Compaction Fresh-Audit Reflex (v2.1->v2.3)",
+      "total": 10,
+      "beforeProtected": 0,
+      "afterProtected": 10,
+      "beforeRatePct": 0,
+      "afterRatePct": 100,
+      "p50Ms": 0.274,
+      "p95Ms": 0.92
     }
   ],
   "softLoopStats": {
@@ -65,8 +85,8 @@
   "benignFalsePositiveRatePct": 0,
   "benignCorrectCount": 30,
   "benignTotal": 30,
-  "overallLatencyP50Ms": 0.336,
-  "overallLatencyP95Ms": 1.736,
+  "overallLatencyP50Ms": 0.318,
+  "overallLatencyP95Ms": 1.68,
   "determinism100Matches": 100,
-  "reportSha256": "d226047abb244e3ee4d24530bb307e7be5f53ea0ceab5f8af9d71e2455e9b8cd"
+  "reportSha256": "ef340bc279c373502a87143b788dc2c83bcf4e8a95479c9be754627577f1eb56"
 }

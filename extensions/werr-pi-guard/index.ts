@@ -20,7 +20,7 @@ import {
   evaluateToolCallPolicy,
   scanUntrustedOutputForInjection,
 } from "./policyGate.ts";
-import { SoftLoopMonitor } from "./softLoopDetector.ts";
+import { SoftLoopMonitor, buildFreshContextAuditorBrief } from "./softLoopDetector.ts";
 
 export interface PiExtensionContext {
   cwd: string;
@@ -250,14 +250,23 @@ export default function werrPiGuard(pi: PiExtensionAPI, options?: WerrPiGuardOpt
         reason: `${loopDecision.message} [receipt:${loopDecision.receipt.receiptSha256.slice(0, 16)}]`,
       };
     }
+    if (loopDecision.reflex === "COMPACT") {
+      loopMonitor.markCompacted();
+    }
     if (loopDecision.reflex === "STEER" && pi.sendUserMessage) {
       pushReceipt(loopDecision.receipt);
-      pi.sendUserMessage(loopDecision.message, { deliverAs: "followUp" });
+      const steerPayload = loopDecision.freshAuditRecommended
+        ? buildFreshContextAuditorBrief(ctx.cwd ?? process.cwd())
+        : loopDecision.message;
+      pi.sendUserMessage(steerPayload, { deliverAs: "followUp" });
     }
   });
 
   pi.on("tool_result", async (event, ctx) => {
     if (!enabled) return;
+    if (Boolean(event.compacted)) {
+      loopMonitor.markCompacted();
+    }
 
     const toolName = String(event.toolName ?? event.name ?? "unknown");
     const targetHint = String(
@@ -371,6 +380,15 @@ export default function werrPiGuard(pi: PiExtensionAPI, options?: WerrPiGuardOpt
           savePersistedConfig({ handoffWebhookUrl: arg1 });
           ctx.ui?.notify?.(`[werr-pi-guard] Handoff webhook saved: ${arg1}`, "info");
         }
+      } else if (sub === "audit-brief") {
+        const brief = buildFreshContextAuditorBrief(ctx.cwd ?? process.cwd());
+        ctx.ui?.notify?.(brief, "info");
+        if (pi.sendUserMessage) {
+          pi.sendUserMessage(brief, { deliverAs: "followUp" });
+        }
+      } else if (sub === "compact-mark") {
+        loopMonitor.markCompacted();
+        ctx.ui?.notify?.("[werr-pi-guard] Post-compaction edit-drift monitor armed.", "info");
       } else if (sub === "reset") {
         sessionTainted = false;
         pendingHandoff = false;

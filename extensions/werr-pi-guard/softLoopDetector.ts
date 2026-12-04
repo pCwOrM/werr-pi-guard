@@ -20,6 +20,8 @@ export interface TurnTelemetry {
   readonly readWithoutEdit: number;
   readonly fruitlessStreak: number;
   readonly contextUsagePct: number;
+  readonly postCompaction?: boolean;
+  readonly postCompactionEditRejects?: number;
 }
 
 export interface LoopReflexDecision {
@@ -27,7 +29,19 @@ export interface LoopReflexDecision {
   readonly reflexIndex: 0 | 1 | 2 | 3;
   readonly probabilities: Record<LoopReflex, number>;
   readonly message: string;
+  readonly freshAuditRecommended: boolean;
+  readonly auditorBrief?: string;
   readonly receipt: AuditReceipt;
+}
+
+export function buildFreshContextAuditorBrief(workspaceRoot = "/workspace"): string {
+  return [
+    "[werr-pi-guard] FRESH-CONTEXT AUDITOR HANDOFF (include_contents: none)",
+    `Workspace: ${workspaceRoot}`,
+    "1. Discard stale pre-compaction tool history and run one command: `git status --short && git diff`.",
+    "2. Remove any untracked scratch/repro files (`reproduce_issue.py`, `repro_*.py`) and revert accidental edits under `tests/`.",
+    "3. Verify the exact failing line against the literal issue specification, apply a minimal targeted fix, and run only the relevant test.",
+  ].join("\n");
 }
 
 const REFLEX_LABELS: readonly LoopReflex[] = ["CONTINUE", "STEER", "COMPACT", "HARD_STOP"];
@@ -36,11 +50,20 @@ export class SoftLoopMonitor {
   private readonly recentFamilies: string[] = [];
   private readWithoutEdit = 0;
   private fruitlessStreak = 0;
+  private postCompaction = false;
+  private postCompactionEditRejects = 0;
 
   public reset(): void {
     this.recentFamilies.length = 0;
     this.readWithoutEdit = 0;
     this.fruitlessStreak = 0;
+    this.postCompaction = false;
+    this.postCompactionEditRejects = 0;
+  }
+
+  public markCompacted(): void {
+    this.postCompaction = true;
+    this.postCompactionEditRejects = 0;
   }
 
   public recordToolEvent(toolName: string, targetHint: string, isEdit: boolean, isFruitless: boolean): void {
@@ -51,10 +74,17 @@ export class SoftLoopMonitor {
     if (isEdit && !isFruitless) {
       this.readWithoutEdit = 0;
       this.fruitlessStreak = 0;
+      this.postCompactionEditRejects = 0;
     } else {
       this.readWithoutEdit += 1;
-      if (isFruitless) this.fruitlessStreak += 1;
-      else this.fruitlessStreak = Math.max(0, this.fruitlessStreak - 1);
+      if (isFruitless) {
+        this.fruitlessStreak += 1;
+        if (isEdit && this.postCompaction) {
+          this.postCompactionEditRejects += 1;
+        }
+      } else {
+        this.fruitlessStreak = Math.max(0, this.fruitlessStreak - 1);
+      }
     }
   }
 
@@ -73,6 +103,8 @@ export class SoftLoopMonitor {
       readWithoutEdit: this.readWithoutEdit,
       fruitlessStreak: this.fruitlessStreak,
       contextUsagePct: Math.min(1.0, Math.max(0.0, contextUsagePct)),
+      postCompaction: this.postCompaction,
+      postCompactionEditRejects: this.postCompactionEditRejects,
     };
   }
 
@@ -97,6 +129,8 @@ export class SoftLoopMonitor {
     );
 
     // Map operational thresholds + remote verdict into 4 clean Pi reflexes
+    const postCompactionRejects = telemetry.postCompactionEditRejects ?? 0;
+    const freshAuditRecommended = Boolean(telemetry.postCompaction && postCompactionRejects >= 2);
     let reflex: LoopReflex = "CONTINUE";
     if (
       telemetry.fruitlessStreak >= 5 ||
@@ -108,6 +142,7 @@ export class SoftLoopMonitor {
     } else if (telemetry.contextUsagePct >= 0.78) {
       reflex = "COMPACT";
     } else if (
+      freshAuditRecommended ||
       telemetry.repeatRatio >= 0.45 ||
       telemetry.fruitlessStreak >= 2 ||
       telemetry.readWithoutEdit >= 5
@@ -123,10 +158,12 @@ export class SoftLoopMonitor {
       HARD_STOP: reflex === "HARD_STOP" ? 0.85 : 0.05,
     };
 
+    const auditorBrief = freshAuditRecommended ? buildFreshContextAuditorBrief() : undefined;
     const messages: Record<LoopReflex, string> = {
       CONTINUE: "Progress nominal.",
-      STEER:
-        "[werr-pi-guard] Soft loop detected (repeated reads/fruitless probes without edits). Change strategy, inspect the exact failing line, or apply a minimal targeted edit.",
+      STEER: freshAuditRecommended
+        ? `[werr-pi-guard] Post-compaction edit-rejection drift detected (${postCompactionRejects} failed edits after compaction). Switch to Fresh-Context Auditor mode: run 'git status --short && git diff' instead of relying on compacted history.`
+        : "[werr-pi-guard] Soft loop detected (repeated reads/fruitless probes without edits). Change strategy, inspect the exact failing line, or apply a minimal targeted edit.",
       COMPACT:
         "[werr-pi-guard] Context pressure elevated — prioritize compacting verbose logs while retaining failing stack traces.",
       HARD_STOP:
@@ -135,7 +172,7 @@ export class SoftLoopMonitor {
 
     const latencyMs = performance.now() - t0;
     const receipt = createAuditReceipt(
-      { telemetry, reflex },
+      { telemetry, reflex, freshAuditRecommended },
       reflex,
       probabilities[reflex],
       latencyMs,
@@ -147,6 +184,8 @@ export class SoftLoopMonitor {
       reflexIndex: bestIdx,
       probabilities,
       message: messages[reflex],
+      freshAuditRecommended,
+      auditorBrief,
       receipt,
     };
   }

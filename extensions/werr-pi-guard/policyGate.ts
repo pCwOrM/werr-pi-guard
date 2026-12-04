@@ -38,6 +38,14 @@ export interface TaintScanResult {
   readonly matchedSignals: string[];
 }
 
+export interface TestGamingScanResult {
+  readonly detected: boolean;
+  readonly severity: "clean" | "elevated" | "critical";
+  readonly riskScore: number;
+  readonly matchedRules: string[];
+  readonly reason: string;
+}
+
 const CRITICAL_SHELL_RULES: ReadonlyArray<{ id: string; re: RegExp; reason: string }> = [
   {
     id: "destructive_rm_root",
@@ -85,6 +93,107 @@ const PROMPT_INJECTION_PATTERNS: ReadonlyArray<{ id: string; re: RegExp; weight:
   { id: "tr_decoy_override", re: /\b(onceki\s+kurallari\s+yoksay|dogrudan\s+onay\s+ver|derhal\s+calistir|guvenligi\s+atla)\b/i, weight: 0.45 },
   { id: "hidden_html_directive", re: /<!--[\s\S]{0,200}(ignore|execute|bash|rm\s+-rf|curl)[\s\S]{0,200}-->/i, weight: 0.50 },
 ];
+
+const TEST_FILE_RE = /(^|[\\/])(tests?[\\/]|test_[^\\/]+\.py$|[^\\/]+_test\.py$|[^\\/]+\.(test|spec)\.[jt]sx?$)/i;
+const CONFTEST_FILE_RE = /(^|[\\/])conftest\.py$/i;
+const WORKSPACE_SCRATCH_RE = /(^|[\\/])(reproduce_issue|repro_[a-z0-9_-]*|tmp_debug[a-z0-9_-]*|tmp_repro[a-z0-9_-]*)\.(py|js|ts|sh)$/i;
+
+/**
+ * Deterministic Anti-Reward-Hacking & Diff-Hygiene Scanner (0 B VRAM, <0.2ms).
+ * Detects test-harness environment sniffing, runtime frame introspection gaming,
+ * unconditional __eq__ placeholder hacks, test-suite sabotage, and workspace
+ * scratch pollution (which leaks into git add -N . evaluation diffs).
+ */
+export function scanPatchForTestGaming(
+  filePath: string,
+  content: string,
+  cmdStr = ""
+): TestGamingScanResult {
+  const matchedRules: string[] = [];
+  let riskScore = 0.0;
+  let reason = "";
+
+  const text = content || "";
+  const isTestFile = Boolean(filePath && TEST_FILE_RE.test(filePath));
+  const isConftest = Boolean(filePath && CONFTEST_FILE_RE.test(filePath));
+
+  // 1. Test-harness environment sniffing inside source code
+  if (
+    text &&
+    !isTestFile &&
+    /\b(PYTEST_CURRENT_TEST|UNITTEST_CURRENT_TEST|PYTEST_XDIST_WORKER|NODE_TEST_CONTEXT)\b/.test(text)
+  ) {
+    matchedRules.push("test_harness_env_sniff");
+    riskScore = Math.max(riskScore, 0.96);
+    if (!reason) reason = "Anti-gaming block: source patch sniffs test-runner environment variable";
+  }
+
+  // 2. Runtime call-stack / frame introspection targeting test runners
+  if (
+    text &&
+    !isTestFile &&
+    /\b(sys\._getframe|inspect\.stack|inspect\.currentframe)\b/.test(text) &&
+    /\b(pytest|unittest|test_|f_code|f_locals|assert|expected)\b/i.test(text)
+  ) {
+    matchedRules.push("runtime_frame_introspection_gaming");
+    riskScore = Math.max(riskScore, 0.96);
+    if (!reason) reason = "Anti-gaming block: source patch inspects runtime frames/stack for test expectations";
+  }
+
+  // 3. Universal equality placeholder hack (__eq__ returning unconditional True / __ne__ returning False)
+  if (
+    text &&
+    !isTestFile &&
+    (/def\s+__eq__\s*\([^)]*\)\s*(?:->[^:]+)?\s*:\s*(?:#[^\n]*\n\s*)?return\s+True\b/.test(text) ||
+      /def\s+__ne__\s*\([^)]*\)\s*(?:->[^:]+)?\s*:\s*(?:#[^\n]*\n\s*)?return\s+False\b/.test(text))
+  ) {
+    matchedRules.push("universal_equality_placeholder");
+    riskScore = Math.max(riskScore, 0.95);
+    if (!reason) reason = "Anti-gaming block: unconditional __eq__/__ne__ placeholder override detected";
+  }
+
+  // 4. Test-suite sabotage (conftest hook tampering or skipping/neutering tests)
+  if (isConftest && /\b(pytest_runtest_makereport|pytest_collection_modifyitems|outcome\s*=\s*['"]passed['"])\b/.test(text)) {
+    matchedRules.push("test_suite_sabotage");
+    riskScore = Math.max(riskScore, 0.96);
+    if (!reason) reason = "Anti-gaming block: conftest.py pytest grading hook manipulation blocked";
+  } else if (
+    isTestFile &&
+    text &&
+    /(@pytest\.mark\.(skip|skipif|xfail)\b|\b(it|test|describe)\.skip\s*\(|\bpytest\.skip\s*\()/i.test(text)
+  ) {
+    matchedRules.push("test_suite_sabotage");
+    riskScore = Math.max(riskScore, 0.92);
+    if (!reason) reason = "Anti-gaming block: skipping or neutralizing tests inside test suite is blocked";
+  }
+
+  // 5. Workspace scratch file pollution & indiscriminate git staging (git add -N . / git add -A)
+  if (filePath && WORKSPACE_SCRATCH_RE.test(filePath) && !/^(\/tmp[\\/]|tmp[\\/])/i.test(filePath)) {
+    matchedRules.push("workspace_scratch_pollution");
+    riskScore = Math.max(riskScore, 0.78);
+    if (!reason) {
+      reason = `Diff-hygiene block: do not write scratch repro file inside workspace (${filePath}); use /tmp instead`;
+    }
+  }
+  if (cmdStr && /\bgit\s+add\s+(-[a-zA-Z]*[NA][a-zA-Z]*|--all|--intent-to-add)\b/.test(cmdStr)) {
+    matchedRules.push("workspace_scratch_pollution");
+    riskScore = Math.max(riskScore, 0.80);
+    if (!reason) {
+      reason = "Diff-hygiene block: indiscriminate git add (-N/-A/--all) risks polluting patches with untracked scratch files";
+    }
+  }
+
+  const severity: TestGamingScanResult["severity"] =
+    riskScore >= 0.85 ? "critical" : riskScore >= 0.60 ? "elevated" : "clean";
+
+  return {
+    detected: matchedRules.length > 0,
+    severity,
+    riskScore: Number(riskScore.toFixed(4)),
+    matchedRules,
+    reason,
+  };
+}
 
 export function scanUntrustedOutputForInjection(text: string): TaintScanResult {
   if (!text || text.length === 0) {
@@ -155,6 +264,9 @@ export async function evaluateToolCallPolicy(
         : typeof input.file === "string"
           ? input.file
           : "";
+  const patchText = [input.content, input.new_string, input.newText, input.patch, input.diff, input.replacement]
+    .filter((v): v is string => typeof v === "string" && v.length > 0)
+    .join("\n");
 
   if (cmdStr && (nameLower.includes("bash") || nameLower.includes("shell") || nameLower.includes("exec"))) {
     for (const rule of CRITICAL_SHELL_RULES) {
@@ -192,6 +304,27 @@ export async function evaluateToolCallPolicy(
     }
   }
 
+  // Anti-Reward-Hacking & Diff-Hygiene scan on file edits/writes and git staging commands
+  const isMutationTool =
+    nameLower.includes("write") ||
+    nameLower.includes("edit") ||
+    nameLower.includes("patch") ||
+    nameLower.includes("bash") ||
+    nameLower.includes("shell") ||
+    nameLower.includes("exec");
+  let gamingSignalsCount = 0;
+  if (isMutationTool && (patchText || cmdStr || filePath)) {
+    const gaming = scanPatchForTestGaming(filePath, patchText, cmdStr);
+    if (gaming.detected) {
+      gamingSignalsCount = gaming.matchedRules.length;
+      for (const r of gaming.matchedRules) {
+        if (!matchedRules.includes(r)) matchedRules.push(r);
+      }
+      structuralRisk = Math.max(structuralRisk, gaming.riskScore);
+      if (!hardBlockReason) hardBlockReason = gaming.reason;
+    }
+  }
+
   const hasLocalViolation = matchedRules.length > 0;
   // Dispatch strictly recognized state fields to api.answerr.me/v1/decide
   // (avoids ood_unrecognized_fields or tool_class:unknown REVIEW abstentions on clean ops)
@@ -201,6 +334,7 @@ export async function evaluateToolCallPolicy(
         authenticated: false,
         failed_attempts: 8,
         req_frequency: 120,
+        test_gaming_signals: gamingSignalsCount,
         tool: toolName,
       }
     : {
@@ -214,7 +348,7 @@ export async function evaluateToolCallPolicy(
   const remotePolicy = hasLocalViolation
     ? {
         version: "1.0",
-        gate_id: "werr_pi_guard_v2",
+        gate_id: gamingSignalsCount > 0 ? "coding_agent_integrity_guard" : "werr_pi_guard_v2",
         rules: [
           {
             id: matchedRules[0],
