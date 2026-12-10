@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Node >= 18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
-[![Zero VRAM](https://img.shields.io/badge/VRAM-0%20Bytes-blue.svg)](https://answerr.me)
+[![Constant-Storage](https://img.shields.io/badge/VRAM-0%20Bytes-blue.svg)](https://answerr.me)
 [![Pi Package](https://img.shields.io/badge/Pi-Extension%20Package-blueviolet.svg)](https://github.com/Daeliel/pi-client)
 [![WERR Map v3.0](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.24664572-blue.svg)](https://doi.org/10.5281/zenodo.24664572)
 
@@ -47,7 +47,7 @@ Built on the public `Quadro (2×2)` + cyclic $\mathbb{Z}/9\mathbb{Z}$ ($36{\time
   └─────────────────────────┬────────────────────────────┘
                             ▼
   ┌──────────────────────────────────────────────────────┐
-  │  Layer B: WERR Procedural Kernel (24 B Seed, 0 VRAM) │
+  │  Layer B: WERR Procedural Kernel (24 B Seed, Constant-Storage) │
   │  • Complex quadratic boundary (36×36, Z/9Z ideal)    │
   │  • Bounded Gaussian-CDF Quadro (2×2) + 3-Scale Tripod│
   │  • Multiplicative EMA (α=0.03) + Pitchfork Cadence   │
@@ -153,7 +153,7 @@ Reproducible via `npm run gauntlet` ([`benchmarks/before_after_gauntlet_results.
 
 ## Ecosystem Roadmap: Upcoming WERR × Pi Tools
 
-`werr-pi-guard` is the security & soft-loop foundation of a modular zero-VRAM Pi suite. See the full architectural breakdown in **[`docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md`](docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md)**:
+`werr-pi-guard` is the security & soft-loop foundation of a modular constant-storage Pi suite. See the full architectural breakdown in **[`docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md`](docs/WERR_PI_ECOSYSTEM_BLUEPRINT.md)**:
 
 | Planned Tool | Target Pi / `pi-client` Surface | Key Benefit |
 |---|---|---|
